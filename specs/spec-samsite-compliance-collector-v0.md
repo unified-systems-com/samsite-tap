@@ -69,6 +69,16 @@ framework. A per-artifact fetch or verification failure is recorded as a
 structured `warn`/`error`, never silently dropped; the run still collects the
 artifacts that succeeded.
 
+It reports only through the run context core hands it (`run(self, ctx)`,
+`req-tap-cares-run-report`). Each manifest artifact is one declared scope of
+kind `artifact` keyed by its manifest `name`. A scope ends `failed` with reason
+`fetch_failed` (the artifact could not be fetched) or `decompose_failed` (it
+could not be parsed), `partial` with reason `bundle_unavailable` (the artifact
+landed but its signature bundle could not be fetched), and `complete`
+otherwise. An unverified signature is data on the artifact, not a shortfall of
+the run, so it leaves the scope `complete`. Core derives the run's conclusion
+from the scopes (`req-tap-cares-run-conclusion`).
+
 #### Acceptance Criteria
 
 | ACID | Title | Status | Description | Notes |
@@ -76,7 +86,7 @@ artifacts that succeeded.
 | req-samsite-collector-1 | CollectorBase Subclass | Proposed | The collector subclasses `CollectorBase` and uses the standard `tap_cares` runtime. | |
 | req-samsite-collector-2 | One Run, Whole Set | Proposed | A single run fetches every artifact in the manifest. | |
 | req-samsite-collector-3 | No Cloud Credentials | Proposed | The collector fetches public HTTPS URLs; it requires no AWS or other cloud credentials. | |
-| req-samsite-collector-4 | GRIFT Submission | Proposed | The run produces one GRIFT batch via `CollectorBase.submit_grift`; partial failures are recorded, not dropped. | |
+| req-samsite-collector-4 | GRIFT Submission | Proposed | The run produces one GRIFT batch via `ctx.submit_grift`; partial failures are recorded, not dropped, and end their artifact's scope `partial` or `failed`. | |
 
 ### Artifact Manifest
 ----
