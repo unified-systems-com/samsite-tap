@@ -41,25 +41,21 @@ dynamic = ["version"]
 # bound): each lower bound is the release carrying that plugin's req-tap-plugin-edge-naming
 # rename (samsite issues #7-#10), because a samsite on the old slug beside the renamed plugin
 # reads NOTHING — the plugin's migration deleted the old rows — and nothing crashes to say so.
+# tap 0.6.4 cut-over: every bound below starts at the dependency's first release on the tap 0.6 line
+# (0.6.0 migration reset; 0.6.4 run report for the collector plugins), the same releases the boot
+# records pin. Older releases are refused by core's compatibility floor (0.6.0) anyway.
 dependencies = [
-    "aws-core-tap>=0.6.0,<0.9",
-    "sigstore-core-tap>=0.5.0,<0.6",
-    "github-core-tap>=0.13.0,<0.15",
-    "roscale-tap>=0.2.2",
-    "fedramp-20x-ksi-tap>=0.4.0",
-    "computing-core-tap>=0.5.0,<0.11",
-    # Raised to 0.4.0 (was >=0.3.0,<0.4): github_core (current release v0.12.0, an
-    # unbounded dep above) pins compliance-core>=0.4.0,<0.5, which is disjoint from
-    # the old <0.4 ceiling here — no version of compliance-core satisfied both at
-    # once. v0.4.0 is additive over v0.3.0 (source/source_key identity columns +
-    # NATURAL_KEY declarations, Issue# 8 - tap-plugin-compliance-core); this plugin
-    # only references compliance_core entity/edge-type strings by name
-    # (compliance_core__compliance_artifact, SCOPED_TO_COMPLIANCE_BOUNDARY__compliance_core),
-    # none of which changed.
-    "compliance-core-tap>=0.5.0,<0.9",
-    # Bounded from 0.1.3, the release that ships identity_core__human: the people seed
-    # (grift/users.grift.json) and the landing MATCH name that type by string (samsite-tap#33).
-    "identity-core-tap>=0.1.4,<0.2",
+    "aws-core-tap>=0.10.3,<0.11",
+    "sigstore-core-tap>=0.6.0,<0.7",
+    "github-core-tap>=0.15.2,<0.16",
+    "roscale-tap>=0.3.0,<0.4",
+    "fedramp-20x-ksi-tap>=0.5.2,<0.6",
+    "computing-core-tap>=0.13.0,<0.14",
+    # samsite references compliance_core entity/edge-type strings by name
+    # (compliance_core__compliance_artifact, SCOPED_TO_COMPLIANCE_BOUNDARY__compliance_core); both exist in 0.9.1.
+    "compliance-core-tap>=0.9.1,<0.10",
+    # identity_core__human (people seed, landing MATCH) and identity_core__oidc_issuer exist in 0.2.0 (samsite-tap#33).
+    "identity-core-tap>=0.2.0,<0.3",
 ]
 
 [project.entry-points."tap.plugins"]

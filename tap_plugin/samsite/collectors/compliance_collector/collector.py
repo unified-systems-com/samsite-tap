@@ -26,10 +26,11 @@ from typing import TYPE_CHECKING, Any
 from tap_plugin.sigstore_core.decompose import bundle_to_grift_fragment
 from tap_plugin.sigstore_core.verify import GitHubWorkflowPolicy, verify_bundle
 
+from tap_cares import NOT_CONFIGURABLE
 from tap_cares.collectors.base import CollectorBase
 from tap_cares.run_report import Scope
 
-from . import identity, kev_process, sigstore_link
+from . import identity, sigstore_link
 from .batch import assemble_batch
 from .boundary_membership import (
     fetch_aws_account_entity_ids,
@@ -60,8 +61,6 @@ _SITE_VERIFY_FAILED = "9394"
 _SITE_SIGNATURE_GRAPH = "f587"
 _SITE_SIGNATURE_NO_WORKFLOW = "ce2f"
 _SITE_BOUNDARY_MEMBERSHIP = "b967"
-_SITE_KEV_FETCH_EDGE = "e3db"
-_SITE_KEV_FETCH_SKIPPED = "fa71"
 
 _FETCH_TIMEOUT_SECONDS = 30
 _USER_AGENT = "tap-samsite-compliance-collector"
@@ -97,6 +96,15 @@ class SamsiteComplianceCollector(CollectorBase):
     """Fetches samsite's signed ``/.well-known/`` compliance artifacts and lands
     them on the grid as the fedramp_20x_ksi compliance-artifact subgraph."""
 
+    # No settings and no secret: it reads public HTTPS URLs from its packaged manifest. Its plugin
+    # seeds its one configuration (grift/run-configuration.grift.json,
+    # req-tap-cares-runconfig-not-configurable-1).
+    RUN_CONFIGURATION = NOT_CONFIGURABLE
+    # One run at a time (req-tap-cares-runconfig-concurrency-1): two overlapping runs would race the
+    # same deterministic node and edge ids. Across configurations is moot with one, declared all the same.
+    OVERLAP_WITHIN_CONFIGURATION = False
+    OVERLAP_ACROSS_CONFIGURATIONS = False
+
     def _abort(self, ctx: CollectionContext, site: str, code: str, message: str) -> None:
         """Record a structured error and raise to halt the run."""
         ctx.report.error(site, code, message)
@@ -125,12 +133,6 @@ class SamsiteComplianceCollector(CollectorBase):
             return
         full_name, workflow_path = sigstore_link.parse_signing_san(result.signed_by)
         workflow_id = sigstore_link.resolve_workflow_entity_id(full_name, workflow_path) if full_name else None
-
-        # The workflow that signs the /.well-known/ artifacts IS the deploy
-        # workflow; capture it (first resolved wins) for the KEV FETCHES_DOCUMENT edge in
-        # Phase 2.6.
-        if workflow_id is not None and self._deploy_workflow_id is None:
-            self._deploy_workflow_id = workflow_id
 
         # OIDC issuer convergence node. Ensure it exists in this batch (deduped)
         # so the hotlinked IDENTITY_VOUCHED_BY_ISSUER edge has a present target; supply
@@ -203,9 +205,6 @@ class SamsiteComplianceCollector(CollectorBase):
     def run(self, ctx: CollectionContext) -> None:
         ctx.report.info(_SITE_RUN_STARTED, "RUN_STARTED", "Samsite compliance collection started.")
         fetched_at = datetime.now(UTC).isoformat().replace("+00:00", "Z")
-        # Set by _emit_signature_graph when the signing (= deploy) workflow
-        # resolves; consumed by the Phase 2.6 KEV FETCHES_DOCUMENT edge.
-        self._deploy_workflow_id: str | None = None
 
         try:
             manifest = load_manifest()
@@ -228,6 +227,8 @@ class SamsiteComplianceCollector(CollectorBase):
             message_data={"site_base_url": base_url, "artifact_count": len(artifacts)},
         )
         ctx.report.declare_scopes([_artifact_scope(a["name"]) for a in artifacts])
+        # It fetches named documents; it reads no listing surface, so nothing can be withdrawn by absence.
+        ctx.declare_no_surfaces()
         # The worst thing that happened to each artifact; one not named here ends complete.
         shortfall: dict[str, tuple[str, str]] = {}
 
@@ -412,38 +413,9 @@ class SamsiteComplianceCollector(CollectorBase):
                 message_data={"account_count": len(boundary_edges)},
             )
 
-        # ---- Phase 2.6: CISA KEV fetch process edge -------------------------
-        # The deploy workflow (signer of every /.well-known/ artifact) fetches
-        # the CISA KEV catalog each run as the VDR gate input. The CISA host +
-        # KEV catalog nodes and their HOSTS_DOCUMENT edge are seeded statically
-        # (kev-fetch.grift.json); here we add the FETCHES_DOCUMENT edge from the resolved
-        # deploy workflow to the seeded catalog. Both ends are resolved, never
-        # minted: if the signing workflow didn't resolve, or the catalog wasn't
-        # seeded, FETCHES_DOCUMENT is omitted (graceful, mirroring SIGNED_BY_IDENTITY and
-        # the boundary-membership phase) rather than left dangling.
-        if self._deploy_workflow_id is not None:
-            kev_catalog_id = kev_process.resolve_kev_catalog_entity_id()
-            if kev_catalog_id is not None:
-                all_edges.append(kev_process.fetches_edge_envelope(self._deploy_workflow_id, kev_catalog_id))
-                ctx.report.info(
-                    _SITE_KEV_FETCH_EDGE,
-                    "KEV_FETCH_EDGE",
-                    "FETCHES_DOCUMENT edge added: deploy workflow -> CISA KEV catalog.",
-                    message_data={"deploy_workflow": self._deploy_workflow_id, "kev_catalog": kev_catalog_id},
-                )
-            else:
-                ctx.report.info(
-                    _SITE_KEV_FETCH_SKIPPED,
-                    "KEV_FETCH_NO_CATALOG",
-                    "Deploy workflow resolved but the CISA KEV catalog node is not on the grid "
-                    "(kev-fetch.grift.json not seeded?); FETCHES_DOCUMENT omitted.",
-                )
-        else:
-            ctx.report.info(
-                _SITE_KEV_FETCH_SKIPPED,
-                "KEV_FETCH_NO_WORKFLOW",
-                "No deploy workflow resolved from artifact signatures; KEV FETCHES_DOCUMENT edge omitted.",
-            )
+        # No CISA KEV fetch edge: computing_core retired FETCHES_DOCUMENT and HOSTS_DOCUMENT
+        # (computing-core#25), and an HTTP interaction is to be modelled as a verb node instead.
+        # Emitting the retired edge would get this run's whole batch refused at import.
 
         # ---- Phase 3: assemble + submit -------------------------------------
         if not all_nodes and not all_edges:

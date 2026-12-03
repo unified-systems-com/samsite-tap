@@ -1,5 +1,5 @@
 {
-  "metadata": {"grift_version": "1", "spine_version": 1, "type_versions": {"SCHEDULED_TARGET": 1, "batch": 1, "schedule": 1}},
+  "metadata": {"grift_version": "1", "spine_version": 2, "type_versions": {"SCHEDULED_TARGET": 2, "batch": 2, "schedule": 3}},
   "_reserved": {},
   "batches": [
     {
@@ -12,7 +12,7 @@
       "batch_node": {
         "source": "plugins.samsite",
         "name": "Samsite Compliance collector schedule v0.1.0",
-        "description": "Seeds a Schedule that fires the Samsite Compliance collector once per day at 00:00 UTC. Paired with the AWS Core schedule (12:00 UTC) — compliance synthesis runs midnight so it processes the AWS resource state collected at noon. The SCHEDULED_TARGET edge points at the Samsite Compliance collector entity, whose entity_id is the UUIDv5 derived from its registry scope:key per req-tap-cares-collector-model-10."
+        "description": "Seeds a Schedule that fires the Samsite Compliance collector once per day at 00:00 UTC. Paired with the AWS Core schedule (12:00 UTC) — compliance synthesis runs midnight so it processes the AWS resource state collected at noon. The SCHEDULED_TARGET edge points at the Samsite Compliance collector's one not-configurable run configuration (grift/run-configuration.grift.json), not the collector: tap 0.6 refuses a schedule that targets a collector (req-tap-cares-runconfig-selection-1)."
       },
       "nodes": [
         {
@@ -36,12 +36,12 @@
           "entity": {
             "entity_id": "019e663a-8f09-77d1-bdde-e0f5f727513e",
             "entity_type": "edge",
-            "name": "Samsite Compliance midnight schedule SCHEDULED_TARGET samsite-compliance collector",
+            "name": "Samsite Compliance midnight schedule SCHEDULED_TARGET samsite-compliance run configuration",
             "dimensions": {}
           },
           "edge": {
             "from_entity_id": "019e663a-8f09-77d1-bdde-e0f487201960",
-            "to_entity_id": "e61c453b-18c9-52f6-96e2-fb0582e68691",
+            "to_entity_id": "01a23993-b5d8-71ea-8daf-29b451944f74",
             "edge_type": "SCHEDULED_TARGET",
             "properties": {}
           }

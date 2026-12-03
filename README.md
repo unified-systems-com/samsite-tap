@@ -87,6 +87,23 @@ own, [the operator guide](docs/doc-samsite-operator-guide.md) covers the entire 
 
 ---
 
+## Requires
+
+tap **0.6.4** or later (`requires_tap = ">=0.6.4"`). The compliance collector implements
+`run(self, ctx)` and reports only through the run report, with one scope per manifest artifact,
+which first ships in tap 0.6.4. tap 0.6 also runs a collector only through a run configuration.
+The collector has nothing to configure, so samsite seeds its one `not_configurable` configuration
+(`grift/run-configuration.grift.json`), and both samsite schedules target a run configuration, not
+a collector. Its dependencies are pinned at their first releases on the tap 0.6 line (aws_core
+0.10.3, github_core 0.15.2, compliance_core 0.9.1, fedramp_20x_ksi 0.5.2, roscale 0.3.0 and the
+rest; see `pyproject.toml` and the boot records). samsite 0.2.x and earlier do not load on tap 0.6.
+
+The collector no longer emits the CISA KEV `FETCHES_DOCUMENT` edge, and the landing graph no
+longer nests the KEV catalog in the CISA host: computing_core retired both edge types
+(computing-core#25).
+
+---
+
 ## Specs
 
 Behavior is specified in `specs/`:

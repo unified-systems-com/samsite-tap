@@ -46,7 +46,7 @@ collector is its first proving instance.
 | req-samsite-collector-schedule | [Daily Schedule](#daily-schedule) | Proposed | Registered to run daily through the `tap_cares` scheduler |
 | req-samsite-collector-identity | [Identity And Emission History](#identity-and-emission-history) | Proposed | Components dedup across emissions; signals/reports/findings per-emission |
 | req-samsite-collector-boundary-membership | [Authorization Boundary Membership (v0 KLUDGE)](#authorization-boundary-membership-v0-kludge) | Proposed | **KLUDGE** — blanket-scope every `aws_account` into the samsite boundary; replace with curated membership |
-| req-samsite-collector-kev-fetch | [CISA KEV Fetch Process](#cisa-kev-fetch-process) | Proposed | Collector emits `FETCHES_DOCUMENT` (deploy workflow → seeded KEV catalog); host and document seeded statically. Both edge types are retired (computing-core#25), see the section |
+| req-samsite-collector-kev-fetch | [CISA KEV Fetch Process](#cisa-kev-fetch-process) | Proposed | Host and KEV catalog seeded statically as two nodes. The edges are retired with computing_core's `FETCHES_DOCUMENT` / `HOSTS_DOCUMENT` (computing-core#25); the collector no longer emits one |
 | req-samsite-collector-nongoals | [v0 Non-Goals](#v0-non-goals) | Proposed | Generic web collector archetype, deferred |
 
 ---
@@ -77,7 +77,23 @@ could not be parsed), `partial` with reason `bundle_unavailable` (the artifact
 landed but its signature bundle could not be fetched), and `complete`
 otherwise. An unverified signature is data on the artifact, not a shortfall of
 the run, so it leaves the scope `complete`. Core derives the run's conclusion
-from the scopes (`req-tap-cares-run-conclusion`).
+from the scopes (`req-tap-cares-run-conclusion`). It fetches named documents
+and reads no listing surface, so it calls `ctx.declare_no_surfaces()`.
+
+It declares `RUN_CONFIGURATION = NOT_CONFIGURABLE`: nothing about a run is
+configurable (the URL set and verification policy are its packaged manifest,
+and it needs no secret). Its plugin seeds its one `not_configurable` run
+configuration in `grift/run-configuration.grift.json`, with a `CONFIGURES` edge
+naming `samsite:samsite-compliance` by natural key
+(`req-tap-cares-runconfig-not-configurable`). It declares
+`OVERLAP_WITHIN_CONFIGURATION = OVERLAP_ACROSS_CONFIGURATIONS = False`: two
+overlapping runs would race the same deterministic ids.
+
+**Core floor.** The collector needs tap 0.6.4 (`requires_tap = ">=0.6.4"`):
+the run report (`run(self, ctx)`) first ships there, and 0.6.0 runs a collector
+only through a run configuration. samsite ships no migrations, so the 0.6.0
+migration reset changes nothing here. samsite v0.2.x and earlier call
+`run(self)` and do not load on tap 0.6.
 
 #### Acceptance Criteria
 
@@ -87,6 +103,7 @@ from the scopes (`req-tap-cares-run-conclusion`).
 | req-samsite-collector-2 | One Run, Whole Set | Proposed | A single run fetches every artifact in the manifest. | |
 | req-samsite-collector-3 | No Cloud Credentials | Proposed | The collector fetches public HTTPS URLs; it requires no AWS or other cloud credentials. | |
 | req-samsite-collector-4 | GRIFT Submission | Proposed | The run produces one GRIFT batch via `ctx.submit_grift`; partial failures are recorded, not dropped, and end their artifact's scope `partial` or `failed`. | |
+| req-samsite-collector-5 | Not Configurable, Seeded | Proposed | The collector declares `RUN_CONFIGURATION = NOT_CONFIGURABLE`, and the plugin's seeds pass core's seed guard (`tap_cares.seed_guard.seed_problems`) with exactly one `not_configurable` configuration for it. | tap 0.6 (`req-tap-cares-runconfig-not-configurable-1`). |
 
 ### Artifact Manifest
 ----
@@ -194,12 +211,22 @@ The collector is registered to run on a daily schedule through the existing
 `tap_cares` scheduler. Each run is one emission observation. The schedule is
 collector configuration, not new scheduling infrastructure.
 
+`grift/samsite-collector-schedule.grift.json` seeds the schedule. Its
+`SCHEDULED_TARGET` is the collector's seeded run configuration, never the
+collector: tap 0.6 refuses a schedule that targets a collector
+(`req-tap-cares-runconfig-selection-1`). The samsite-owned AWS schedule
+(`grift/aws-collector-schedule.grift.json`) likewise targets the boto3
+collector's not-configurable configuration that aws_core v0.10.3 seeds
+(`01a225b2-d0dc-7624-bea7-324a1034415d`). When aws_core makes boto3
+configurable and drops that seed, the AWS schedule moves with that repin.
+
 #### Acceptance Criteria
 
 | ACID | Title | Status | Description | Notes |
 | --- | --- | :---: | --- | --- |
 | req-samsite-collector-schedule-1 | Daily Cadence | Proposed | The collector is registered with a daily schedule via the `tap_cares` scheduler. | |
 | req-samsite-collector-schedule-2 | No New Scheduler | Proposed | Scheduling reuses the existing scheduler; the collector adds no scheduling machinery. | |
+| req-samsite-collector-schedule-3 | Targets A Run Configuration | Proposed | Each samsite-seeded schedule's `SCHEDULED_TARGET` is a seeded `run_configuration` (samsite's own, or aws_core's boto3 configuration), never a collector. | tap 0.6 (`req-tap-cares-runconfig-selection-1`). |
 
 ### Identity And Emission History
 ----
@@ -302,7 +329,7 @@ static end and a collector-resolved dynamic end.
 
 #### Implementation
 
-The story is three nodes and two edges:
+The story was three nodes and two edges:
 
 ```
 github_workflow (deploy) ─FETCHES_DOCUMENT─▶ web_document (CISA KEV catalog) ◀─HOSTS_DOCUMENT─ web_host (CISA)
@@ -310,9 +337,11 @@ github_workflow (deploy) ─FETCHES_DOCUMENT─▶ web_document (CISA KEV catalo
 
 > **Retired edges (computing-core#25).** computing_core retired `FETCHES_DOCUMENT` and
 > `HOSTS_DOCUMENT` on 2026-10-02 (its migration 0005 deletes their rows): an HTTP interaction
-> will be a verb node with its own edges, not one edge. `kev-fetch.grift.json` now seeds only the
-> two nodes (samsite-tap#53). The collector's `FETCHES_DOCUMENT` emission below is still to be
-> moved to the verb-node model once computing_core ships it.
+> will be a verb node with its own edges, not one edge. `kev-fetch.grift.json` seeds only the
+> two nodes (samsite-tap#53). With the tap 0.6.4 cut-over the collector stopped emitting
+> `FETCHES_DOCUMENT`, since an edge of a type no plugin declares gets the run's whole batch
+> refused at import, and the landing projection dropped its `HOSTS_DOCUMENT` nesting rule. The
+> dynamic end below is retired until computing_core ships the verb-node model.
 
 - **Static end (seed).** `grift/kev-fetch.grift.json` seeds the `web_host`
   (`cisa.gov`) and the `web_document` (the KEV catalog URL). It used to seed a
@@ -320,7 +349,7 @@ github_workflow (deploy) ─FETCHES_DOCUMENT─▶ web_document (CISA KEV catalo
   the `tap.web: native` marker. Ids are `uuid5` over the compliance collector's
   frozen namespace (`node_entity_id`/`edge_entity_id`), so the seed and the
   collector agree on the catalog's identity.
-- **Dynamic end (collector).** The `FETCHES_DOCUMENT` edge cannot be seeded: the deploy
+- **Dynamic end (collector) — retired.** The `FETCHES_DOCUMENT` edge could not be seeded: the deploy
   `github_workflow`'s id derives from a GitHub-assigned numeric workflow id,
   unknowable at authoring time. The signer of every `/.well-known/` artifact is
   the deploy workflow, so the collector captures the workflow it already
@@ -337,9 +366,9 @@ github_workflow (deploy) ─FETCHES_DOCUMENT─▶ web_document (CISA KEV catalo
 | ACID | Title | Status | Description | Notes |
 | --- | --- | :---: | --- | --- |
 | req-samsite-collector-kev-fetch-1 | Static Nodes Seeded | Proposed | The CISA `web_host` and the KEV `web_document` are seeded by `kev-fetch.grift.json`. | `HOSTS_DOCUMENT` retired (computing-core#25); removed from the seed (samsite-tap#53). |
-| req-samsite-collector-kev-fetch-2 | FETCHES_DOCUMENT From Deploy Workflow | Proposed | The collector emits a `FETCHES_DOCUMENT` edge from the resolved deploy `github_workflow` to the seeded KEV catalog. | Reuses the `SIGNED_BY_IDENTITY` workflow resolution. |
-| req-samsite-collector-kev-fetch-3 | Resolved Not Minted | Proposed | The collector resolves both edge endpoints; it never mints the KEV catalog node. `FETCHES_DOCUMENT` is omitted (not dangled) when either endpoint is absent. | Mirrors `SIGNED_BY_IDENTITY` / boundary-membership graceful degradation. |
-| req-samsite-collector-kev-fetch-4 | Idempotent | Proposed | The `FETCHES_DOCUMENT` edge id is deterministic (`uuid5` over `edge:FETCHES_DOCUMENT__computing_core:<workflow>-><catalog>`); re-runs upsert rather than duplicate. | |
+| req-samsite-collector-kev-fetch-2 | FETCHES_DOCUMENT From Deploy Workflow | Retired | The collector emits a `FETCHES_DOCUMENT` edge from the resolved deploy `github_workflow` to the seeded KEV catalog. | Retired in the tap 0.6.4 cut-over: computing_core retired the edge type (computing-core#25). |
+| req-samsite-collector-kev-fetch-3 | Resolved Not Minted | Retired | The collector resolves both edge endpoints; it never mints the KEV catalog node. `FETCHES_DOCUMENT` is omitted (not dangled) when either endpoint is absent. | Retired with `-2`: there is no edge to resolve. |
+| req-samsite-collector-kev-fetch-4 | Idempotent | Retired | The `FETCHES_DOCUMENT` edge id is deterministic (`uuid5` over `edge:FETCHES_DOCUMENT__computing_core:<workflow>-><catalog>`); re-runs upsert rather than duplicate. | Retired with `-2`. |
 
 ### v0 Non-Goals
 ----

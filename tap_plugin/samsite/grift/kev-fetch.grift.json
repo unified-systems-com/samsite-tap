@@ -1,9 +1,9 @@
 {
   "metadata": {
     "grift_version": "1",
-    "spine_version": 1,
+    "spine_version": 2,
     "type_versions": {
-      "batch": 1,
+      "batch": 2,
       "computing_core__web_document": 1,
       "computing_core__web_host": 1
     }
@@ -20,7 +20,7 @@
       "batch_node": {
         "source": "plugins.samsite",
         "name": "Samsite KEV fetch seed v0.2.0",
-        "description": "Seeds the static end of the CISA KEV fetch story for the samsite board: the CISA web host (cisa.gov) and the KEV catalog web document it serves, joined by HOSTS_DOCUMENT (host -> document; computing_core v0.4.0 renamed the former document -> host edge and flipped its direction, so this is seed v0.2.0 under a new batch id — an upgraded grid re-lands it rather than skipping the already-imported v0.1.0 batch). Both endpoints are seeded here, so HOSTS_DOCUMENT is safe at seed time. The dynamic end — the FETCHES_DOCUMENT edge from the deploy github_workflow to the KEV catalog — is NOT seeded here: the deploy workflow is collector-resolved (its id derives from a GitHub-assigned numeric workflow id, not knowable at authoring time), so the samsite compliance collector emits FETCHES_DOCUMENT once it resolves the signing workflow. The HOSTS_DOCUMENT edge is removed: computing_core retired it with FETCHES_DOCUMENT (computing-core#25, migration 0005 deletes both), so only the two nodes are seeded; same batch id, since 0005 already deleted the edge from any grid holding it. Entity ids are uuid5 over the compliance collector's frozen namespace (node_entity_id/edge_entity_id) so the seed and the collector's FETCHES_DOCUMENT edge converge on the same kev_catalog node."
+        "description": "Seeds the static end of the CISA KEV fetch story for the samsite board: the CISA web host (cisa.gov) and the KEV catalog web document it serves, joined by HOSTS_DOCUMENT (host -> document; computing_core v0.4.0 renamed the former document -> host edge and flipped its direction, so this is seed v0.2.0 under a new batch id — an upgraded grid re-lands it rather than skipping the already-imported v0.1.0 batch). Both endpoints are seeded here, so HOSTS_DOCUMENT is safe at seed time. The dynamic end — the FETCHES_DOCUMENT edge from the deploy github_workflow to the KEV catalog — is NOT seeded here: the deploy workflow is collector-resolved (its id derives from a GitHub-assigned numeric workflow id, not knowable at authoring time), so the samsite compliance collector used to emit FETCHES_DOCUMENT once it resolved the signing workflow; it stopped in the tap 0.6.4 cut-over, since computing_core retired that edge type too. The HOSTS_DOCUMENT edge is removed: computing_core retired it with FETCHES_DOCUMENT (computing-core#25, migration 0005 deletes both), so only the two nodes are seeded; same batch id, since 0005 already deleted the edge from any grid holding it. Entity ids are uuid5 over the compliance collector's frozen namespace (node_entity_id/edge_entity_id) the same ids the collector used."
       },
       "nodes": [
         {
