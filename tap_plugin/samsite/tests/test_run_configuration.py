@@ -14,15 +14,14 @@ import uuid
 from pathlib import Path
 
 import pytest
+from tap_plugin.samsite.collectors.compliance_collector import collector as collector_module
+from tap_plugin.samsite.collectors.compliance_collector.collector import SamsiteComplianceCollector
+from tap_plugin.samsite.collectors.compliance_collector.manifest import load_manifest
 
 from tap_cares import NOT_CONFIGURABLE
 from tap_cares.collectors.base import CollectorConfig
 from tap_cares.run_context import CollectionContext
 from tap_cares.run_report import _scope_list
-
-from tap_plugin.samsite.collectors.compliance_collector import collector as collector_module
-from tap_plugin.samsite.collectors.compliance_collector.collector import SamsiteComplianceCollector
-from tap_plugin.samsite.collectors.compliance_collector.manifest import load_manifest
 
 GRIFT = Path(__file__).resolve().parent.parent / "grift"
 REGISTRY_KEY = "samsite:samsite-compliance"
@@ -108,7 +107,8 @@ def _context() -> tuple[SamsiteComplianceCollector, CollectionContext]:
     return collector, ctx
 
 
-@pytest.mark.django_db
+# The boundary-membership phase reads aws_account nodes through Gryphon, on the search_readonly connection.
+@pytest.mark.django_db(transaction=True, databases=["default", "search_readonly"])
 @pytest.mark.spec("req-samsite-collector-4")
 def test_an_unreachable_site_fails_every_artifact_scope_and_submits_nothing(monkeypatch: pytest.MonkeyPatch) -> None:
     """One plain scope per manifest artifact, each ended failed / fetch_failed; nothing to submit on an empty grid."""
