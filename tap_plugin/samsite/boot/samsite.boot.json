@@ -11,7 +11,7 @@
     {
       "scope": "github_core",
       "key": "collector",
-      "kind": "github_pat",
+      "kind": "github",
       "note": "Fine-grained GitHub PAT, read-only (Metadata + Contents + Actions), scoped to only the repositories this record's GitHub configuration lists. Administration read only if runner nodes are wanted. Since github_core 0.15.3 the envelope holds ONLY the token (or App id/key and app_slug) and optional api_base_url; owner, repos and initial_run_limit are the configuration's settings, and an envelope still carrying them is refused by name."
     }
   ],
