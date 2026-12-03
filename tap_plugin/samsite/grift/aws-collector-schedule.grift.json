@@ -6,13 +6,13 @@
       "batch_entity": {
         "entity_id": "019e663a-8f09-77d1-bdde-e0f0b6cbc67f",
         "entity_type": "batch",
-        "name": "AWS Core collector schedule v0.1.0",
+        "name": "AWS Core collector schedule v0.2.0",
         "dimensions": {}
       },
       "batch_node": {
         "source": "plugins.samsite",
-        "name": "AWS Core collector schedule (samsite-owned) v0.1.0",
-        "description": "Samsite-owned schedule for the AWS Core (boto3) collector. Lives in the samsite plugin rather than aws_core because aws_core ships to consumers that shouldn't get a scheduled collection by default — a schedule belongs to the project that wants its AWS state refreshed, not to the shared collector plugin. Fires once per day at 12:00 UTC, paired with the Samsite Compliance schedule (midnight) so AWS resource state refreshes mid-day and compliance synthesis runs ~12 hours later against the fresh data. The SCHEDULED_TARGET edge points at the boto3 collector's one not-configurable run configuration, which aws_core seeds (aws_core v0.10.3 grift/run-configuration.grift.json); tap 0.6 refuses a schedule that targets a collector (req-tap-cares-runconfig-selection-1). The target lives in aws_core, only the schedule that fires it is samsite-owned."
+        "name": "AWS Core collector schedule (samsite-owned) v0.2.0",
+        "description": "Samsite-owned schedule for the AWS Core (boto3) collector. Lives in the samsite plugin rather than aws_core because aws_core ships to consumers that shouldn't get a scheduled collection by default — a schedule belongs to the project that wants its AWS state refreshed, not to the shared collector plugin. Fires once per day at 12:00 UTC, paired with the Samsite Compliance schedule (midnight) so AWS resource state refreshes mid-day and compliance synthesis runs ~12 hours later against the fresh data. The SCHEDULED_TARGET edge points at the boto3 run configuration the samsite product record declares (boot/samsite.boot.json, configurations, entity_id 01a23a4b-3046-7bea-8e71-253f91f0fddf): aws_core 0.10.4 made boto3 configurable and deletes the not-configurable configuration it used to seed, and tap 0.6 refuses a schedule that targets a collector (req-tap-cares-runconfig-selection-1). A profile that seeds this bundle must therefore declare that configuration (req-tap-cares-runconfig-seed-guard-1), which is why the credential-free ci record leaves this bundle out. The edge carries a new entity_id because its target changed."
       },
       "nodes": [
         {
@@ -34,14 +34,14 @@
       "edges": [
         {
           "entity": {
-            "entity_id": "019e663a-8f09-77d1-bdde-e0f2d9e86275",
+            "entity_id": "01a23a4b-3048-7e57-bdd9-8a6beeae172a",
             "entity_type": "edge",
-            "name": "AWS Core mid-day schedule SCHEDULED_TARGET aws_core boto3 run configuration",
+            "name": "AWS Core mid-day schedule SCHEDULED_TARGET samsite AWS run configuration",
             "dimensions": {}
           },
           "edge": {
             "from_entity_id": "019e663a-8f09-77d1-bdde-e0f168af4d4a",
-            "to_entity_id": "01a225b2-d0dc-7624-bea7-324a1034415d",
+            "to_entity_id": "01a23a4b-3046-7bea-8e71-253f91f0fddf",
             "edge_type": "SCHEDULED_TARGET",
             "properties": {}
           }

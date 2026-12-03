@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "description": "samsite CI record (req-boot-bootstrap-ci-record, tap#365) — the stack this plugin's own tests run in, and the one claim per-plugin CI is allowed to make: that samsite is correct against the dependencies it DECLARES and nothing else. Install set is exactly the depends_on closure (identity_core, git_core, compliance_core, sigstore_core, roscale, computing_core, aws_core, administrivia, github_core, fedramp_20x_ksi) plus samsite itself; the consumer flips the self entry to editable so the CHECKOUT under test runs, not the pinned revision. Population seeds administrivia, computing_core, aws_core, github_core, fedramp_20x_ksi, samsite (seed-only, offline). DELIBERATELY EXCLUDED: every other plugin, all credentials, all required_secrets, and any population step that reaches the network — so a fork can run this lane and a nightly cannot flake on a third party (req-boot-bootstrap-ci-record-5). Reproduce CI exactly: spawn --from 'git+https://github.com/unified-systems-com/samsite-tap@<release tag>#ci' --dev-plugins samsite",
+  "description": "samsite CI record (req-boot-bootstrap-ci-record, tap#365) — the stack this plugin's own tests run in, and the one claim per-plugin CI is allowed to make: that samsite is correct against the dependencies it DECLARES and nothing else. Install set is exactly the depends_on closure (identity_core, git_core, compliance_core, sigstore_core, roscale, computing_core, aws_core, administrivia, github_core, fedramp_20x_ksi) plus samsite itself; the consumer flips the self entry to editable so the CHECKOUT under test runs, not the pinned revision. Population seeds administrivia, computing_core, aws_core, github_core, fedramp_20x_ksi, samsite (seed-only, offline; samsite bundle by bundle, all but aws-collector-schedule, which targets the AWS run configuration only the credentialed product record declares). DELIBERATELY EXCLUDED: every other plugin, all credentials, all required_secrets, and any population step that reaches the network — so a fork can run this lane and a nightly cannot flake on a third party (req-boot-bootstrap-ci-record-5). Reproduce CI exactly: spawn --from 'git+https://github.com/unified-systems-com/samsite-tap@<release tag>#ci' --dev-plugins samsite",
   "install": {
     "plugins": [
       {
@@ -69,8 +69,8 @@
         "source": {
           "type": "git",
           "url": "https://github.com/unified-systems-com/aws-core-tap",
-          "rev": "v0.10.3",
-          "commit": "a739422d196f1610d846c90527ef481eb9575874"
+          "rev": "v0.10.4",
+          "commit": "68b993eab4561a9551a647acfd7dd79199ba9bcf"
         }
       },
       {
@@ -89,8 +89,8 @@
         "source": {
           "type": "git",
           "url": "https://github.com/unified-systems-com/github-core-tap",
-          "rev": "v0.15.2",
-          "commit": "ab15d8dd4b6d22c140747c21b78cb2af0ba1cd71"
+          "rev": "v0.15.3",
+          "commit": "626d306e72bcea5147bd2ba4672230f7a28de684"
         }
       },
       {
@@ -99,8 +99,8 @@
         "source": {
           "type": "git",
           "url": "https://github.com/unified-systems-com/fedramp-20x-ksi-tap",
-          "rev": "v0.5.2",
-          "commit": "7c1107ca286c650fb952446c0d2bdfad40976820"
+          "rev": "v0.5.3",
+          "commit": "d85138ea412cc6c738931eb7e839553344b240fe"
         }
       },
       {
@@ -150,8 +150,93 @@
       {
         "type": "seed-plugin",
         "plugin": "samsite",
+        "bundle": "run_configuration",
         "enabled": true,
-        "note": "Own GRIFT: seeding it proves the bundle parses and its panel types resolve against a real registry."
+        "note": "Own GRIFT, bundle by bundle: seeding it proves the bundle parses and its panel types resolve against a real registry. Every samsite bundle but aws-collector-schedule, whose schedule targets the AWS run configuration only the samsite product record declares (it needs the aws_core:boto_collector credential this record deliberately excludes); core refuses a seeded schedule whose target the profile does not seed (req-tap-cares-runconfig-seed-guard-1)."
+      },
+      {
+        "type": "seed-plugin",
+        "plugin": "samsite",
+        "bundle": "keystone",
+        "enabled": true,
+        "note": "Own GRIFT: keystone."
+      },
+      {
+        "type": "seed-plugin",
+        "plugin": "samsite",
+        "bundle": "landing",
+        "enabled": true,
+        "note": "Own GRIFT: landing."
+      },
+      {
+        "type": "seed-plugin",
+        "plugin": "samsite",
+        "bundle": "compliance-landing",
+        "enabled": true,
+        "note": "Own GRIFT: compliance-landing."
+      },
+      {
+        "type": "seed-plugin",
+        "plugin": "samsite",
+        "bundle": "compliance-pages",
+        "enabled": true,
+        "note": "Own GRIFT: compliance-pages."
+      },
+      {
+        "type": "seed-plugin",
+        "plugin": "samsite",
+        "bundle": "per-type-viewers",
+        "enabled": true,
+        "note": "Own GRIFT: per-type-viewers."
+      },
+      {
+        "type": "seed-plugin",
+        "plugin": "samsite",
+        "bundle": "artifacts-inventory-page",
+        "enabled": true,
+        "note": "Own GRIFT: artifacts-inventory-page."
+      },
+      {
+        "type": "seed-plugin",
+        "plugin": "samsite",
+        "bundle": "ksi-signal-page",
+        "enabled": true,
+        "note": "Own GRIFT: ksi-signal-page."
+      },
+      {
+        "type": "seed-plugin",
+        "plugin": "samsite",
+        "bundle": "vdr-report-page",
+        "enabled": true,
+        "note": "Own GRIFT: vdr-report-page."
+      },
+      {
+        "type": "seed-plugin",
+        "plugin": "samsite",
+        "bundle": "iiw-page",
+        "enabled": true,
+        "note": "Own GRIFT: iiw-page."
+      },
+      {
+        "type": "seed-plugin",
+        "plugin": "samsite",
+        "bundle": "kev-fetch",
+        "enabled": true,
+        "note": "Own GRIFT: kev-fetch."
+      },
+      {
+        "type": "seed-plugin",
+        "plugin": "samsite",
+        "bundle": "users",
+        "enabled": true,
+        "note": "Own GRIFT: users."
+      },
+      {
+        "type": "seed-plugin",
+        "plugin": "samsite",
+        "bundle": "samsite-collector-schedule",
+        "enabled": true,
+        "note": "Own GRIFT: samsite-collector-schedule."
       }
     ]
   }

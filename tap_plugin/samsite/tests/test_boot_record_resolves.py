@@ -56,15 +56,30 @@ def test_record_ships_and_matches_declared_digest():
     )
 
 
-def test_record_cold_resolves_schema_coherence_and_collector_keys():
+def test_record_cold_resolves_schema_coherence_and_collector_keys(monkeypatch):
     """Schema-validate, parse, and cold-resolve the shipped record.
 
     ``check_profile`` resolves every fire-collector key against the registered
     collector registry — the stale-collector-key rot class stays caught here now
-    that core's shipped-profiles axis no longer includes samsite.
+    that core's shipped-profiles axis no longer includes samsite. It also validates
+    the record's run configurations offline against each collector's CONFIG_SCHEMA and
+    judges the seeds (the AWS schedule's target) with them (req-tap-cares-runconfig-boot-1).
+
+    That preflight also requires each configuration's envelope to be loaded. The stack
+    this runs in carries no envelopes by design (req-boot-bootstrap-ci-record-5), so a
+    secret of exactly the kind the record declares stands in for each; every other
+    check runs for real.
     """
+    from types import SimpleNamespace
+
+    import tap_cares.secrets
+
     data = load_json_file(_RECORD, schema=_SCHEMA_PATH)
     profile = _parse("samsite", data)
+    declared = {f"{s['scope']}:{s['key']}": s["kind"] for s in data["required_secrets"]}
+    monkeypatch.setattr(
+        tap_cares.secrets, "resolve_secret", lambda ref: SimpleNamespace(kind=declared[f"{ref.scope}:{ref.key}"])
+    )
     check_profile(profile)  # raises BootError on any unresolvable step
 
 

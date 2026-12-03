@@ -53,7 +53,7 @@ least-privilege note. Rows are still worth reading before your first boot:
 | # | Requirement | Consumed by | If absent / stale |
 | --- | --- | --- | --- |
 | 1 | AWS credential envelope at `$TAP_SECRETS_ROOT/aws_core/boto_collector.secret.json` (Step 1) | `aws_core:boto3` | preflight offline lane: `required secret aws_core:boto_collector missing` (or kind mismatch) — before anything runs |
-| 2 | Region scope on that envelope (Step 2) | `aws_core:boto3` | the run fails visibly — no implicit default |
+| 2 | The record's AWS and GitHub run configurations (Step 2) — the regions and repositories a run reads | `aws_core:boto3`, `github_core:github_core` | settings that fail the collector's schema abort boot in preflight, naming the entry and field |
 | 3 | GitHub PAT envelope at `$TAP_SECRETS_ROOT/github_core/collector.secret.json`, with a **live** token (Step 3) | `github_core:github_core` | missing → preflight offline lane names it; present-but-dead → the live self-test lane isolates it (401 on `/rate_limit`) — the two failures read differently on purpose |
 | 4 | Outbound HTTPS to your deployed site, `cisa.gov`, and the FedRAMP catalog host | `samsite:samsite-compliance`, `fedramp_20x_ksi:ksi-catalog` | the preflight's live self-test lane fails the collector — still before any seeding |
 | 5 | `artifact_manifest.json` pointing at *your* deployment (Step 4) — reference values only work for the reference site | `samsite:samsite-compliance` | artifact fetches 404 or verify against the wrong signing repo |
@@ -117,14 +117,18 @@ For a deployment in **your own account**, use the `aws_static_access_key` kind:
   "data": {
     "access_key_id": "<your-access-key-id>",
     "secret_access_key": "<your-secret-access-key>",
-    "regions_allowed": ["us-east-1", "us-east-2"]
+    "partition": "aws-us-gov"
   }
 }
 ```
 
-`session_token` is accepted if you are using temporary credentials. The `data` block is
-strict — `additionalProperties` is false, so anything not in the schema is rejected at
-resolution rather than ignored.
+`partition` is required (`aws` or `aws-us-gov`, the partition the key lives in) since aws_core
+0.10.4; `session_token` is accepted if you are using temporary credentials, and
+`use_fips_endpoint` is optional. The envelope holds only the credential and what a liveness
+check needs: `region` and `regions_allowed` moved to the run configuration (Step 2), and an
+envelope still carrying them is refused by name. The `data` block is strict —
+`additionalProperties` is false, so anything not in the schema is rejected at resolution
+rather than ignored.
 
 If instead you are collecting from an account you do **not** own, use the
 `aws_assumed_role` kind and follow `aws_core`'s cross-account handoff kit at
@@ -138,17 +142,26 @@ covers this — read-only configuration metadata with no data-plane object reads
 what the cross-account role template attaches. Do not give the collector write
 permissions; it never writes.
 
-### Step 2 — Scope the regions
+### Step 2 — Scope the regions and repositories (run configurations)
 
-Region scope is operator-owned and lives on the secret, for both kinds:
+What a run reads lives in a run configuration, not on the secret (aws_core 0.10.4,
+github_core 0.15.3). The `samsite` record declares both in its `configurations` section,
+and boot validates them offline against each collector's schema before anything runs:
 
-- `regions_allowed` — a non-empty list; regional collection is confined to exactly these.
-- `region` — a single region, used when `regions_allowed` is absent.
-- **Neither: the run fails visibly.** This is deliberate; there is no implicit default.
+- **AWS** (`aws_core:boto3`, entity_id `01a23a4b-3046-7bea-8e71-253f91f0fddf`): `regions` —
+  `us-gov-west-1` and `us-gov-east-1` for the reference deployment — and `access`
+  `{"mode": "direct"}` (the envelope's own key; `assume_role` with a `role_arn` for an
+  `aws_assumed_role` envelope). Every other setting is required and explicit: `null` for no
+  assertion, narrowing or limit, `false` for a projection or generation that is off. The
+  samsite AWS schedule targets this configuration.
+- **GitHub** (`github_core:github_core`, entity_id `01a23a4b-3044-75f2-a075-1e951868904b`):
+  `scope` `{"by": "repositories", "repos": [...]}` and `initial_run_limit` (10).
 
-The reference deployment spans `us-east-1` and `us-east-2` (CloudFront and ACM
-certificates are us-east-1 by nature). Use whatever your own deployment actually spans —
-every extra region is collection time you pay on every run.
+Every region must be in the envelope's `partition`. Use whatever your own deployment actually
+spans — every extra region is collection time you pay on every run. To change them, edit the
+record's entry (a UI edit is overwritten at the next boot) or create a new configuration. Both
+releases delete the configurations their predecessors seeded and boot cannot delete yet
+(unified-systems-com/tap#1502), so boot the record on a fresh volume.
 
 ### Step 3 — Place the GitHub credential
 
@@ -170,16 +183,16 @@ $TAP_SECRETS_ROOT/github_core/collector.secret.json
   "kind": "github_pat",
   "description": "Fine-grained PAT for the github collector against my signing repo.",
   "data": {
-    "token": "github_pat_...",
-    "repos": ["<owner>/<repo>"]
+    "token": "github_pat_..."
   }
 }
 ```
 
-`data` is strict: `token` and `repos` are required; `api_base_url` (default
-`https://api.github.com`) and `initial_run_limit` (default `10`, the run-history
-depth of the first pull) are the only other accepted fields. `repos` entries are
-`owner/repo` — for samsite, the repo your deploy workflow lives in.
+`data` is strict: `token` is required and `api_base_url` (default
+`https://api.github.com`) is the only other accepted field. Since github_core 0.15.3,
+`owner`, `repos` and `initial_run_limit` are the run configuration's settings (Step 2), and an
+envelope still carrying them is refused by name. The configuration's `repos` entries are
+`owner/repo` — for your own deployment, include the repo your deploy workflow lives in.
 
 **Why a token is required at all.** Four reasons, in decreasing order of force:
 
