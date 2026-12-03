@@ -1,5 +1,13 @@
 # Changelog
 
+## [0.4.2](https://github.com/unified-systems-com/samsite-tap/compare/v0.4.1...v0.4.2) (2026-12-03)
+
+
+### Bug Fixes
+
+* **boot:** give the AWS fire step 3600s and collect the signing repo ([be03bde](https://github.com/unified-systems-com/samsite-tap/commit/be03bdea3a48ae0344b928659df0ff8347ac6ec7))
+* **boot:** give the AWS fire step 3600s and collect the signing repo ([d44925f](https://github.com/unified-systems-com/samsite-tap/commit/d44925fb0c1efb12b74ea60cc0b90053989c2b61))
+
 ## [0.4.1](https://github.com/unified-systems-com/samsite-tap/compare/v0.4.0...v0.4.1) (2026-12-03)
 
 
