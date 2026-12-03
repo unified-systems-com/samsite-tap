@@ -1,5 +1,14 @@
 # Changelog
 
+## [0.4.1](https://github.com/unified-systems-com/samsite-tap/compare/v0.4.0...v0.4.1) (2026-12-03)
+
+
+### Bug Fixes
+
+* **boot:** declare the github_core:collector secret as kind github ([7677006](https://github.com/unified-systems-com/samsite-tap/commit/767700672eb85cf8c86808aeaec9a452eed2b3f0))
+* **boot:** declare the github_core:collector secret as kind github ([198dae6](https://github.com/unified-systems-com/samsite-tap/commit/198dae646a017564a6516d120f9db828efae1e37))
+* **boot:** pin fedramp_20x_ksi v0.5.4 in the samsite and ci records ([0089ad0](https://github.com/unified-systems-com/samsite-tap/commit/0089ad0248291de6173fd55ff1ab7cfc9ace0f29))
+
 ## [0.4.0](https://github.com/unified-systems-com/samsite-tap/compare/v0.3.0...v0.4.0) (2026-12-03)
 
 
