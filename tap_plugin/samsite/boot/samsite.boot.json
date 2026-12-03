@@ -20,7 +20,7 @@
       "entity_id": "01a23a4b-3044-75f2-a075-1e951868904b",
       "collector": "github_core:github_core",
       "name": "Samsite GitHub repositories",
-      "description": "The repositories samsite's GitHub collection reads: the three-repository list the github_core:collector envelope carried before github_core 0.15.3 moved the scope to the run configuration, with github_core's old default first-run depth of 10.",
+      "description": "The repositories samsite's GitHub collection reads: the three-repository list the github_core:collector envelope carried before github_core 0.15.3 moved the scope to the run configuration, plus notgeorge/samsite, the repository whose deploy-with-opa.yml workflow signs the compliance artifacts, so the samsite-compliance collector can resolve SIGNED_BY_IDENTITY to that workflow's node; with github_core's old default first-run depth of 10.",
       "secret": "github_core:collector",
       "enabled": true,
       "settings": {
@@ -29,7 +29,8 @@
           "repos": [
             "unified-systems-com/grid-fixtures-tap",
             "unified-systems-com/gryphon-playground-tap",
-            "unified-systems-com/identity-core-tap"
+            "unified-systems-com/identity-core-tap",
+            "notgeorge/samsite"
           ]
         },
         "initial_run_limit": 10
@@ -233,8 +234,8 @@
         "secrets": [
           "aws_core:boto_collector"
         ],
-        "timeout_seconds": 300,
-        "note": "AWS resource graph (Route53/CloudFront/S3/Lambda/IAM/...) + the aws_account node the boundary membership depends on. A full multi-region pull can run well past the 90s default.",
+        "timeout_seconds": 3600,
+        "note": "AWS resource graph (Route53/CloudFront/S3/Lambda/IAM/...) + the aws_account node the boundary membership depends on. A full two-region GovCloud pull of the reference account took 983s on 2026-12-03 (910 manifest entries, 3034 nodes), so the earlier 300s timeout aborted boot while the run was still going; 3600s leaves headroom over that measurement.",
         "configuration": "01a23a4b-3046-7bea-8e71-253f91f0fddf"
       },
       {
