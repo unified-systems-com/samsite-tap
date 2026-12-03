@@ -1,5 +1,17 @@
 # Changelog
 
+## [0.3.0](https://github.com/unified-systems-com/samsite-tap/compare/v0.2.8...v0.3.0) (2026-12-03)
+
+
+### ⚠ BREAKING CHANGES
+
+* requires tap 0.6.4 and the 0.6-line releases of every dependency. The schedules now target run configurations, and the collector no longer emits the KEV FETCHES_DOCUMENT edge.
+
+### Features
+
+* cut over the compliance collector to the run report (tap[#1447](https://github.com/unified-systems-com/samsite-tap/issues/1447)) ([041f04b](https://github.com/unified-systems-com/samsite-tap/commit/041f04b22618bcbb3a8fd6d10213f94ccbbdf20e))
+* cut over to tap v0.6.4 (run configuration, GRIFT floor, 0.6-line pins) ([d80e66d](https://github.com/unified-systems-com/samsite-tap/commit/d80e66d570eae6504f92814d445c9db05def19cd))
+
 ## [0.2.8](https://github.com/unified-systems-com/samsite-tap/compare/v0.2.7...v0.2.8) (2026-11-25)
 
 
