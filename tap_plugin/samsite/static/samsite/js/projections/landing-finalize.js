@@ -60,7 +60,8 @@ const NESTING_RELATIONSHIPS = [
     {name: "account-owns-repo",         gryphon: "(parent:github_core__github_account)-[:OWNS_REPO__github_core]->(child:github_core__github_repository)"},
     {name: "repo-defines-workflow",     gryphon: "(parent:github_core__github_repository)-[:DEFINES_WORKFLOW__github_core]->(child:github_core__github_workflow)"},
     {name: "ca-contains-entries",       gryphon: "(parent:sigstore_core__sigstore_ca)<-[:CERT_ISSUED_BY_CA__sigstore_core]-(child:sigstore_core__rekor_log_entry)"},
-    {name: "host-hosts-document",       gryphon: "(parent:computing_core__web_host)-[:HOSTS_DOCUMENT__computing_core]->(child:computing_core__web_document)"},
+    // No host-hosts-document rule: computing_core retired HOSTS_DOCUMENT (computing-core#25), so the KEV
+    // catalog is no longer nested in the CISA host; both stay on the board as separate nodes.
     // github_app (Dependabot) is enabled on the repo (ENABLED_ON) but belongs at
     // the github.com PLATFORM level, not inside the repo box. The nesting resolver
     // is single-hop and there's no app→platform edge, so it's parented to the
@@ -356,9 +357,8 @@ export async function execute(context) {
         userByName(/sam/i).forEach((n) => n.position({x: ghBB.x2 + OUTSIDE_GAP, y: (ghBB.y1 + ghBB.y2) / 2}));
     }
 
-    // CISA (web_host) contains the KEV catalog (web_document, nested via the
-    // host-hosts-document rule). Position the catalog to the right of the Sigstore
-    // box — CISA, the compound that auto-wraps it, then sits right of Sigstore.
+    // The KEV catalog (web_document) sits to the right of the Sigstore box. It is no
+    // longer nested in the CISA web_host: HOSTS_DOCUMENT was retired (computing-core#25).
     const sigCa = cy.nodes('[entity_type="sigstore_core__sigstore_ca"]').first();
     const kevDoc = cy.nodes('[entity_type="computing_core__web_document"]').first();
     if (sigCa.nonempty() && kevDoc.nonempty()) {

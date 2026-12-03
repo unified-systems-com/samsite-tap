@@ -6,6 +6,12 @@ compliance artifacts over HTTPS, decomposes them into the
 Unlike the boto3 collector it needs no cloud credentials — it reads public
 URLs.
 
+It reports only through the run context core hands it (``run(self, ctx)``,
+req-tap-cares-run-report): one declared scope per manifest artifact
+(``artifact:<name>``), each ended ``complete``, ``partial`` (its signature
+bundle could not be fetched) or ``failed`` (the artifact could not be fetched
+or parsed).
+
 Spec: plugins/samsite/specs/spec-samsite-compliance-collector-v0.md.
 """
 
@@ -15,14 +21,16 @@ import json
 import urllib.error
 import urllib.request
 from datetime import UTC, datetime
-from typing import Any
+from typing import TYPE_CHECKING, Any
 
 from tap_plugin.sigstore_core.decompose import bundle_to_grift_fragment
 from tap_plugin.sigstore_core.verify import GitHubWorkflowPolicy, verify_bundle
 
+from tap_cares import NOT_CONFIGURABLE
 from tap_cares.collectors.base import CollectorBase
+from tap_cares.run_report import Scope
 
-from . import identity, kev_process, sigstore_link
+from . import identity, sigstore_link
 from .batch import assemble_batch
 from .boundary_membership import (
     fetch_aws_account_entity_ids,
@@ -34,6 +42,9 @@ from .decompose import (
     decompose_vdr_report,
 )
 from .manifest import ArtifactManifestError, load_manifest
+
+if TYPE_CHECKING:
+    from tap_cares.run_context import CollectionContext
 
 _SITE_RUN_STARTED = "be33"
 _SITE_MANIFEST_LOADED = "3a92"
@@ -50,12 +61,15 @@ _SITE_VERIFY_FAILED = "9394"
 _SITE_SIGNATURE_GRAPH = "f587"
 _SITE_SIGNATURE_NO_WORKFLOW = "ce2f"
 _SITE_BOUNDARY_MEMBERSHIP = "b967"
-_SITE_KEV_FETCH_EDGE = "e3db"
-_SITE_KEV_FETCH_SKIPPED = "fa71"
 
 _FETCH_TIMEOUT_SECONDS = 30
 _USER_AGENT = "tap-samsite-compliance-collector"
 _COLLECTOR_SOURCE = "tap_plugin.samsite.collectors.compliance_collector"
+
+
+def _artifact_scope(name: str) -> Scope:
+    """One manifest artifact is one unit of work this run declares (req-tap-cares-run-conclusion)."""
+    return Scope("artifact", name)
 
 
 class SamsiteComplianceCollectorError(Exception):
@@ -82,13 +96,23 @@ class SamsiteComplianceCollector(CollectorBase):
     """Fetches samsite's signed ``/.well-known/`` compliance artifacts and lands
     them on the grid as the fedramp_20x_ksi compliance-artifact subgraph."""
 
-    def _abort(self, site: str, code: str, message: str) -> None:
+    # No settings and no secret: it reads public HTTPS URLs from its packaged manifest. Its plugin
+    # seeds its one configuration (grift/run-configuration.grift.json,
+    # req-tap-cares-runconfig-not-configurable-1).
+    RUN_CONFIGURATION = NOT_CONFIGURABLE
+    # One run at a time (req-tap-cares-runconfig-concurrency-1): two overlapping runs would race the
+    # same deterministic node and edge ids. Across configurations is moot with one, declared all the same.
+    OVERLAP_WITHIN_CONFIGURATION = False
+    OVERLAP_ACROSS_CONFIGURATIONS = False
+
+    def _abort(self, ctx: CollectionContext, site: str, code: str, message: str) -> None:
         """Record a structured error and raise to halt the run."""
-        self.record_error(site, code, message)
+        ctx.report.error(site, code, message)
         raise SamsiteComplianceCollectorError(message)
 
     def _emit_signature_graph(
         self,
+        ctx: CollectionContext,
         fetched_item: dict[str, Any],
         anchor_entity_id: str,
         policy: GitHubWorkflowPolicy,
@@ -110,12 +134,6 @@ class SamsiteComplianceCollector(CollectorBase):
         full_name, workflow_path = sigstore_link.parse_signing_san(result.signed_by)
         workflow_id = sigstore_link.resolve_workflow_entity_id(full_name, workflow_path) if full_name else None
 
-        # The workflow that signs the /.well-known/ artifacts IS the deploy
-        # workflow; capture it (first resolved wins) for the KEV FETCHES_DOCUMENT edge in
-        # Phase 2.6.
-        if workflow_id is not None and self._deploy_workflow_id is None:
-            self._deploy_workflow_id = workflow_id
-
         # OIDC issuer convergence node. Ensure it exists in this batch (deduped)
         # so the hotlinked IDENTITY_VOUCHED_BY_ISSUER edge has a present target; supply
         # its id to the decompose helper, which emits the edge.
@@ -128,7 +146,7 @@ class SamsiteComplianceCollector(CollectorBase):
                 all_nodes.append(sigstore_link.oidc_issuer_node_envelope(issuer_url))
 
         if workflow_id is None and result.signed_by:
-            self.record_info(
+            ctx.report.info(
                 _SITE_SIGNATURE_NO_WORKFLOW,
                 "SIGNING_WORKFLOW_UNRESOLVED",
                 f"Signed by {result.signed_by} but no single github_workflow matched; " f"SIGNED_BY_IDENTITY omitted.",
@@ -172,7 +190,7 @@ class SamsiteComplianceCollector(CollectorBase):
                     },
                 }
             )
-        self.record_info(
+        ctx.report.info(
             _SITE_SIGNATURE_GRAPH,
             "SIGNATURE_GRAPH_EMITTED",
             f"{fetched_item['artifact']['name']}: rekor_log_entry emitted "
@@ -184,17 +202,14 @@ class SamsiteComplianceCollector(CollectorBase):
             },
         )
 
-    def run(self) -> None:
-        self.record_info(_SITE_RUN_STARTED, "RUN_STARTED", "Samsite compliance collection started.")
+    def run(self, ctx: CollectionContext) -> None:
+        ctx.report.info(_SITE_RUN_STARTED, "RUN_STARTED", "Samsite compliance collection started.")
         fetched_at = datetime.now(UTC).isoformat().replace("+00:00", "Z")
-        # Set by _emit_signature_graph when the signing (= deploy) workflow
-        # resolves; consumed by the Phase 2.6 KEV FETCHES_DOCUMENT edge.
-        self._deploy_workflow_id: str | None = None
 
         try:
             manifest = load_manifest()
         except ArtifactManifestError as exc:
-            self._abort(_SITE_MANIFEST_INVALID, "MANIFEST_INVALID", str(exc))
+            self._abort(ctx, _SITE_MANIFEST_INVALID, "MANIFEST_INVALID", str(exc))
 
         base_url = manifest["site_base_url"]
         artifacts = manifest["artifacts"]
@@ -205,12 +220,17 @@ class SamsiteComplianceCollector(CollectorBase):
             oidc_issuer=verification_policy["oidc_issuer"],
             github_repository=verification_policy["github_repository"],
         )
-        self.record_info(
+        ctx.report.info(
             _SITE_MANIFEST_LOADED,
             "MANIFEST_LOADED",
             f"Artifact manifest loaded — {len(artifacts)} artifact(s) from {base_url}.",
             message_data={"site_base_url": base_url, "artifact_count": len(artifacts)},
         )
+        ctx.report.declare_scopes([_artifact_scope(a["name"]) for a in artifacts])
+        # It fetches named documents; it reads no listing surface, so nothing can be withdrawn by absence.
+        ctx.declare_no_surfaces()
+        # The worst thing that happened to each artifact; one not named here ends complete.
+        shortfall: dict[str, tuple[str, str]] = {}
 
         # ---- Phase 1: fetch every artifact + its bundle -----------------------
         fetched: list[dict[str, Any]] = []
@@ -220,12 +240,13 @@ class SamsiteComplianceCollector(CollectorBase):
             try:
                 body = _fetch(doc_url)
             except (urllib.error.URLError, OSError, ValueError) as exc:
-                self.record_warn(
+                ctx.report.warn(
                     _SITE_ARTIFACT_FETCH_FAILED,
                     "ARTIFACT_FETCH_FAILED",
                     f"Could not fetch {name} from {doc_url}: {exc}",
                     message_data={"artifact": name, "url": doc_url},
                 )
+                shortfall[name] = ("failed", "fetch_failed")
                 continue
 
             bundle_bytes: bytes | None = None
@@ -234,12 +255,13 @@ class SamsiteComplianceCollector(CollectorBase):
                 try:
                     bundle_bytes = _fetch(base_url + bundle_path)
                 except (urllib.error.URLError, OSError, ValueError) as exc:
-                    self.record_warn(
+                    ctx.report.warn(
                         _SITE_BUNDLE_FETCH_FAILED,
                         "BUNDLE_FETCH_FAILED",
                         f"Fetched {name} but its signature bundle is unavailable: {exc}",
                         message_data={"artifact": name},
                     )
+                    shortfall[name] = ("partial", "bundle_unavailable")
 
             # Verify the signature if a bundle came back — via sigstore_core,
             # the canonical verifier. Keep the back-compat verification dict for
@@ -251,14 +273,14 @@ class SamsiteComplianceCollector(CollectorBase):
                 verify_result = verify_bundle(body, bundle_bytes, policy=policy)
                 verification = sigstore_link.verification_dict(verify_result)
                 if verification["signature_verified"] is True:
-                    self.record_info(
+                    ctx.report.info(
                         _SITE_VERIFY_PASSED,
                         "SIGNATURE_VERIFIED",
                         f"{name}: signature verified, signed by {verification['signed_by'] or '<unknown>'}.",
                         message_data={"artifact": name, "signed_by": verification["signed_by"]},
                     )
                 else:
-                    self.record_warn(
+                    ctx.report.warn(
                         _SITE_VERIFY_FAILED,
                         "SIGNATURE_UNVERIFIED",
                         f"{name}: signature {('failed verification' if verification['signature_verified'] is False else 'could not be verified')} "
@@ -279,7 +301,7 @@ class SamsiteComplianceCollector(CollectorBase):
                     "verify_result": verify_result,
                 }
             )
-            self.record_info(
+            ctx.report.info(
                 _SITE_ARTIFACT_FETCHED,
                 "ARTIFACT_FETCHED",
                 f"Fetched {name} ({len(body)} bytes)"
@@ -308,12 +330,13 @@ class SamsiteComplianceCollector(CollectorBase):
             try:
                 signal = json.loads(fetched_item["body"])
             except (UnicodeDecodeError, json.JSONDecodeError) as exc:
-                self.record_warn(
+                ctx.report.warn(
                     _SITE_DECOMPOSE_FAILED,
                     "DECOMPOSE_FAILED",
                     f"Could not parse {artifact['name']} as JSON: {exc}",
                     message_data={"artifact": artifact["name"]},
                 )
+                shortfall[artifact["name"]] = ("failed", "decompose_failed")
                 continue
             decomp = decompose_ksi_signal(signal, verification=fetched_item.get("verification"))
             all_nodes.extend(decomp.nodes)
@@ -321,6 +344,7 @@ class SamsiteComplianceCollector(CollectorBase):
             ksi_signal_by_system.update(decomp.ksi_signal_by_system)
             ksi_component_by_id.update(decomp.ksi_component_by_id)
             self._emit_signature_graph(
+                ctx,
                 fetched_item, decomp.anchor_entity_id, policy, all_nodes, all_edges, sig_seen_node_ids
             )
 
@@ -331,12 +355,13 @@ class SamsiteComplianceCollector(CollectorBase):
             try:
                 report = json.loads(fetched_item["body"])
             except (UnicodeDecodeError, json.JSONDecodeError) as exc:
-                self.record_warn(
+                ctx.report.warn(
                     _SITE_DECOMPOSE_FAILED,
                     "DECOMPOSE_FAILED",
                     f"Could not parse {artifact['name']} as JSON: {exc}",
                     message_data={"artifact": artifact["name"]},
                 )
+                shortfall[artifact["name"]] = ("failed", "decompose_failed")
                 continue
             decomp = decompose_vdr_report(
                 report,
@@ -347,6 +372,7 @@ class SamsiteComplianceCollector(CollectorBase):
             all_nodes.extend(decomp.nodes)
             all_edges.extend(decomp.edges)
             self._emit_signature_graph(
+                ctx,
                 fetched_item, decomp.anchor_entity_id, policy, all_nodes, all_edges, sig_seen_node_ids
             )
 
@@ -365,6 +391,7 @@ class SamsiteComplianceCollector(CollectorBase):
             all_nodes.extend(decomp.nodes)
             all_edges.extend(decomp.edges)
             self._emit_signature_graph(
+                ctx,
                 fetched_item, decomp.anchor_entity_id, policy, all_nodes, all_edges, sig_seen_node_ids
             )
 
@@ -378,7 +405,7 @@ class SamsiteComplianceCollector(CollectorBase):
         boundary_edges = synthesize_boundary_membership_edges(fetch_aws_account_entity_ids())
         if boundary_edges:
             all_edges.extend(boundary_edges)
-            self.record_info(
+            ctx.report.info(
                 _SITE_BOUNDARY_MEMBERSHIP,
                 "BOUNDARY_MEMBERSHIP_KLUDGE",
                 f"KLUDGE: scoped {len(boundary_edges)} aws_account(s) into the samsite "
@@ -386,47 +413,20 @@ class SamsiteComplianceCollector(CollectorBase):
                 message_data={"account_count": len(boundary_edges)},
             )
 
-        # ---- Phase 2.6: CISA KEV fetch process edge -------------------------
-        # The deploy workflow (signer of every /.well-known/ artifact) fetches
-        # the CISA KEV catalog each run as the VDR gate input. The CISA host +
-        # KEV catalog nodes and their HOSTS_DOCUMENT edge are seeded statically
-        # (kev-fetch.grift.json); here we add the FETCHES_DOCUMENT edge from the resolved
-        # deploy workflow to the seeded catalog. Both ends are resolved, never
-        # minted: if the signing workflow didn't resolve, or the catalog wasn't
-        # seeded, FETCHES_DOCUMENT is omitted (graceful, mirroring SIGNED_BY_IDENTITY and
-        # the boundary-membership phase) rather than left dangling.
-        if self._deploy_workflow_id is not None:
-            kev_catalog_id = kev_process.resolve_kev_catalog_entity_id()
-            if kev_catalog_id is not None:
-                all_edges.append(kev_process.fetches_edge_envelope(self._deploy_workflow_id, kev_catalog_id))
-                self.record_info(
-                    _SITE_KEV_FETCH_EDGE,
-                    "KEV_FETCH_EDGE",
-                    "FETCHES_DOCUMENT edge added: deploy workflow -> CISA KEV catalog.",
-                    message_data={"deploy_workflow": self._deploy_workflow_id, "kev_catalog": kev_catalog_id},
-                )
-            else:
-                self.record_info(
-                    _SITE_KEV_FETCH_SKIPPED,
-                    "KEV_FETCH_NO_CATALOG",
-                    "Deploy workflow resolved but the CISA KEV catalog node is not on the grid "
-                    "(kev-fetch.grift.json not seeded?); FETCHES_DOCUMENT omitted.",
-                )
-        else:
-            self.record_info(
-                _SITE_KEV_FETCH_SKIPPED,
-                "KEV_FETCH_NO_WORKFLOW",
-                "No deploy workflow resolved from artifact signatures; KEV FETCHES_DOCUMENT edge omitted.",
-            )
+        # No CISA KEV fetch edge: computing_core retired FETCHES_DOCUMENT and HOSTS_DOCUMENT
+        # (computing-core#25), and an HTTP interaction is to be modelled as a verb node instead.
+        # Emitting the retired edge would get this run's whole batch refused at import.
 
         # ---- Phase 3: assemble + submit -------------------------------------
         if not all_nodes and not all_edges:
-            self.summary = "No artifacts decomposed and no boundary membership; nothing to submit."
-            self.record_warn(
+            summary = "No artifacts decomposed and no boundary membership; nothing to submit."
+            ctx.report.set_summary(summary)
+            ctx.report.warn(
                 _SITE_NOTHING_TO_SUBMIT,
                 "NOTHING_TO_SUBMIT",
-                self.summary,
+                summary,
             )
+            self._end_scopes(ctx, artifacts, shortfall)
             return
 
         # Dedupe edges by entity_id. Some edges are shared across artifacts —
@@ -450,7 +450,8 @@ class SamsiteComplianceCollector(CollectorBase):
             nodes=all_nodes,
             edges=all_edges,
         )
-        self.submit_grift(document)
+        ctx.submit_grift(document)
+        self._end_scopes(ctx, artifacts, shortfall)
 
         # Brief per-type tally for the summary.
         from collections import Counter
@@ -459,11 +460,12 @@ class SamsiteComplianceCollector(CollectorBase):
         edge_tally = Counter(env["entity"]["entity_type"] for env in all_edges)
         node_breakdown = ", ".join(f"{count} {entity_type}" for entity_type, count in sorted(node_tally.items()))
         edge_breakdown = ", ".join(f"{count} {entity_type}" for entity_type, count in sorted(edge_tally.items()))
-        self.summary = (
+        summary = (
             f"Fetched {len(fetched)}/{len(artifacts)} artifacts; "
             f"submitted {len(all_nodes)} node(s) + {len(all_edges)} edge(s)."
         )
-        self.record_info(
+        ctx.report.set_summary(summary)
+        ctx.report.info(
             _SITE_BATCH_SUBMITTED,
             "BATCH_SUBMITTED",
             f"GRIFT batch submitted — nodes: {node_breakdown}; edges: {edge_breakdown or 'none'}.",
@@ -472,4 +474,13 @@ class SamsiteComplianceCollector(CollectorBase):
                 "edge_counts": dict(edge_tally),
             },
         )
-        self.record_info(_SITE_RUN_FINISHED, "RUN_FINISHED", self.summary)
+        ctx.report.info(_SITE_RUN_FINISHED, "RUN_FINISHED", summary)
+
+    @staticmethod
+    def _end_scopes(
+        ctx: CollectionContext, artifacts: list[dict[str, Any]], shortfall: dict[str, tuple[str, str]]
+    ) -> None:
+        """End every declared artifact scope: its recorded shortfall, else complete."""
+        for artifact in artifacts:
+            status, reason = shortfall.get(artifact["name"], ("complete", ""))
+            ctx.report.scope_done(_artifact_scope(artifact["name"]), status, reason=reason)

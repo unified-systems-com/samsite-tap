@@ -1,0 +1,67 @@
+{
+  "metadata": {
+    "grift_version": "1",
+    "spine_version": 2,
+    "type_versions": {
+      "CONFIGURES": 1,
+      "batch": 2,
+      "collector": 2,
+      "run_configuration": 1
+    }
+  },
+  "_reserved": {},
+  "batches": [
+    {
+      "batch_entity": {
+        "entity_id": "01a23993-b5d8-72b1-b324-498369e42cc9",
+        "entity_type": "batch",
+        "name": "samsite run configurations v0",
+        "dimensions": {}
+      },
+      "batch_node": {
+        "source": "tap_plugin.samsite.grift.run-configuration",
+        "name": "samsite run configurations v0",
+        "description": "The plugin's not-configurable run configuration for its one collector (req-tap-cares-runconfig-not-configurable-1): no settings and no secret, so the samsite compliance collector runs exactly as before, reading its artifact URLs and verification policy from its packaged manifest. The samsite compliance schedule targets this, not the collector (req-tap-cares-runconfig-selection-1)."
+      },
+      "nodes": [
+        {
+          "entity": {
+            "entity_id": "01a23993-b5d8-71ea-8daf-29b451944f74",
+            "entity_type": "run_configuration",
+            "name": "Samsite Compliance Collector",
+            "dimensions": {
+              "tap_cares": "run_configuration"
+            }
+          },
+          "node": {
+            "name": "Samsite Compliance Collector",
+            "description": "The samsite compliance collector's only configuration; it has nothing to configure per run.",
+            "configurability": "not_configurable",
+            "settings": {},
+            "seeded_by": "plugin:samsite"
+          }
+        }
+      ],
+      "edges": [
+        {
+          "entity": {
+            "entity_id": "01a23993-b5d8-7ccd-976e-435959d3ee0d",
+            "entity_type": "edge",
+            "dimensions": {}
+          },
+          "edge": {
+            "edge_type": "CONFIGURES",
+            "properties": {},
+            "from_entity_id": "01a23993-b5d8-71ea-8daf-29b451944f74",
+            "to_key": {
+              "entity_type": "collector",
+              "key": {
+                "collector_registry": "samsite:samsite-compliance"
+              }
+            }
+          }
+        }
+      ]
+    }
+  ]
+}

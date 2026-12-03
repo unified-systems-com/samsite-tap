@@ -1,7 +1,7 @@
 """GRIFT batch assembly for the samsite compliance collector.
 
 Wraps the per-run node/edge envelopes in the one GRIFT document the collector
-submits via ``CollectorBase.submit_grift``. Mirrors the boto3 collector's
+submits via the run context's ``ctx.submit_grift``. Mirrors the boto3 collector's
 batch shape (one batch per run, per-run uuid7 batch id, deterministic node/
 edge ids inside), under the GRIFT format "1" header core writes for it
 (``tap_grid.grift.upgrade.build_header``).
