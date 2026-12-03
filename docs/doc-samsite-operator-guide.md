@@ -165,12 +165,12 @@ releases delete the configurations their predecessors seeded and boot cannot del
 
 ### Step 3 — Place the GitHub credential
 
-> This section is the canonical `github_pat` reference the `/provision-secrets` skill routes to.
+> This section is the canonical `github` credential reference the `/provision-secrets` skill routes to.
 
 The `github_core` collector walks the repository whose Actions workflow signs your
 artifacts — repo metadata, workflows, runs, jobs, and (permission allowing) runners.
 It resolves a fixed reference the same way the AWS collector does: scope
-`github_core`, key `collector`, kind `github_pat`:
+`github_core`, key `collector`, kind `github`:
 
 ```
 $TAP_SECRETS_ROOT/github_core/collector.secret.json
@@ -180,16 +180,19 @@ $TAP_SECRETS_ROOT/github_core/collector.secret.json
 {
   "scope": "github_core",
   "key": "collector",
-  "kind": "github_pat",
+  "kind": "github",
   "description": "Fine-grained PAT for the github collector against my signing repo.",
   "data": {
-    "token": "github_pat_..."
+    "pat": {
+      "token": "github_pat_..."
+    }
   }
 }
 ```
 
-`data` is strict: `token` is required and `api_base_url` (default
-`https://api.github.com`) is the only other accepted field. Since github_core 0.15.3,
+`data` is strict: it carries a `pat` block (`token` required), an `app` block (`app_id` and
+`private_key` required, optional `app_slug`), or both, plus an optional `api_base_url` (default
+`https://api.github.com`); nothing else is accepted. Since github_core 0.15.3,
 `owner`, `repos` and `initial_run_limit` are the run configuration's settings (Step 2), and an
 envelope still carrying them is refused by name. The configuration's `repos` entries are
 `owner/repo` — for your own deployment, include the repo your deploy workflow lives in.
@@ -199,7 +202,7 @@ envelope still carrying them is refused by name. The configuration's `repos` ent
 1. The reference signing repo is **private**, so every endpoint needs an
    authenticated token with access to it. Yours may be public — the next three
    reasons still apply.
-2. The `token` field is schema-required; the v0 collector has no anonymous mode.
+2. The schema requires a credential (a `pat` or an `app` block); the v0 collector has no anonymous mode.
 3. Anonymous GitHub API access is limited to 60 requests/hour; paginating runs and
    jobs would starve. Authenticated is 5,000/hour.
 4. The runners endpoint requires elevated repo access even on public repos (the
