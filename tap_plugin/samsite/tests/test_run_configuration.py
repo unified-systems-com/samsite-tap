@@ -116,6 +116,38 @@ def test_the_aws_schedule_targets_the_records_boto3_configuration() -> None:
     assert _scheduled_target("aws-collector-schedule.grift.json") == entry["entity_id"]
 
 
+# The ci record leaves this bundle out (no credential, so no AWS configuration), so the import itself
+# runs here: the record's AWS configuration is created as boot creates it, then the bundle is seeded
+# through the plugin seed path and its SCHEDULED_TARGET must land on that configuration.
+@pytest.mark.django_db
+@pytest.mark.spec("req-samsite-collector-schedule-3")
+def test_the_aws_schedule_bundle_seeds_onto_the_records_configuration() -> None:
+    from tap_auth.actors import BOOTLOADER, acting_as, get_builtin_actor
+    from tap_cares.registry import reconcile_collector_nodes
+    from tap_cares.services.run_configuration import create_run_configuration
+    from tap_grid.models import Edge
+    from tap_plugins.seeding import import_dimension_vocabulary, resolve_tap_plugin, seed_plugin
+
+    entry = _profile_configuration("aws_core:boto3")
+    actor = get_builtin_actor(BOOTLOADER)
+    with acting_as(actor):
+        import_dimension_vocabulary(actor=actor)
+        reconcile_collector_nodes()
+        create_run_configuration(
+            component=entry["collector"],
+            entity_id=uuid.UUID(entry["entity_id"]),
+            name=entry["name"],
+            description=entry["description"],
+            settings=entry["settings"],
+            seeded_by="boot_profile:samsite",
+        )
+        outcomes = seed_plugin(resolve_tap_plugin("samsite"), actor=actor, bundle_name="aws-collector-schedule")
+    assert [o.ok for o in outcomes] == [True], [o.read_error or o.result.errors for o in outcomes]
+    (edge,) = _batch("aws-collector-schedule.grift.json")["edges"]
+    landed = Edge.objects.get(entity_id=uuid.UUID(edge["entity"]["entity_id"]))
+    assert str(landed.to_entity_id) == entry["entity_id"]
+
+
 @pytest.mark.spec("req-samsite-collector-schedule-4")
 def test_the_records_fire_the_configured_collectors_through_their_configurations() -> None:
     """Each credentialed fire-collector step names the configuration the record declares for it."""
