@@ -1,5 +1,5 @@
 manifest_version = "0"
-plugin_version = "0.4.2" # x-release-please-version
+plugin_version = "0.4.3" # x-release-please-version
 # The run report (tap#1447): the compliance collector implements run(self, ctx) and reports only
 # through ctx, which first ships in core 0.6.4. 0.6.0 also reset every migration chain (samsite ships
 # none), refuses GRIFT headers below spine 2 / batch 2, and runs a collector only through a run
