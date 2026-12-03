@@ -1,5 +1,13 @@
 # Changelog
 
+## [0.4.3](https://github.com/unified-systems-com/samsite-tap/compare/v0.4.2...v0.4.3) (2026-12-03)
+
+
+### Bug Fixes
+
+* **boot:** drop notgeorge/samsite from the GitHub configuration ([fd5023a](https://github.com/unified-systems-com/samsite-tap/commit/fd5023a3ae3ef6c5d68af50e2b950c9690739ce9))
+* **boot:** drop notgeorge/samsite from the GitHub configuration ([3f9078a](https://github.com/unified-systems-com/samsite-tap/commit/3f9078acd0d9859ce480e30f52a17f3d193380c5))
+
 ## [0.4.2](https://github.com/unified-systems-com/samsite-tap/compare/v0.4.1...v0.4.2) (2026-12-03)
 
 
