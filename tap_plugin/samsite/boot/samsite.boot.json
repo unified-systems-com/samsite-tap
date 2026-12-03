@@ -6,16 +6,64 @@
       "scope": "aws_core",
       "key": "boto_collector",
       "kind": "aws_static_access_key",
-      "note": "Read-only AWS credentials for the boto3 collector (SecurityAudit-level, config metadata only, no writes) with region scope on the envelope. The reference deployment uses static keys in its own account; a cross-account deployment swaps this entry's kind to aws_assumed_role (see the samsite plugin README + aws_core's handoff kit)."
+      "note": "Read-only AWS credentials for the boto3 collector (SecurityAudit-level, config metadata only, no writes). Since aws_core 0.10.4 the envelope holds ONLY the credential and what a liveness check needs: access_key_id, secret_access_key (optional session_token), the REQUIRED partition (aws-us-gov for the reference deployment) and optional use_fips_endpoint. Regions and every other run setting are in this record's AWS configuration, and an envelope still carrying region / regions_allowed is refused. The reference deployment uses static keys in its own account; a cross-account deployment swaps this entry's kind to aws_assumed_role and the configuration's access to assume_role (see the samsite plugin README + aws_core's handoff kit)."
     },
     {
       "scope": "github_core",
       "key": "collector",
       "kind": "github_pat",
-      "note": "Fine-grained GitHub PAT, read-only (Metadata + Contents + Actions), scoped to only the signing repo(s) listed in the envelope's repos field. Administration read only if runner nodes are wanted."
+      "note": "Fine-grained GitHub PAT, read-only (Metadata + Contents + Actions), scoped to only the repositories this record's GitHub configuration lists. Administration read only if runner nodes are wanted. Since github_core 0.15.3 the envelope holds ONLY the token (or App id/key and app_slug) and optional api_base_url; owner, repos and initial_run_limit are the configuration's settings, and an envelope still carrying them is refused by name."
     }
   ],
-  "description": "Samsite demo — stand a fresh instance up end-to-end: seed the plugin GRIFT (AWS/GitHub/KSI/samsite pages + schedules), then fire the collectors that pull the live world in. This record ships IN the samsite plugin (tap_plugin/samsite/boot/, req-boot-bootstrap-records-in-package) and is fetched by pointer: spawn --from git+https://github.com/unified-systems-com/samsite-tap@<rev>#samsite. Every install entry is git-sourced at a pinned immutable tag from its own public repo (anonymous installs; a private fork names a credential per req-plugin-arch-source-secret-5), including samsite itself — the app-of-apps self-reference (req-boot-bootstrap-stage0-3): the carrier you fetch the record FROM and the samsite version it INSTALLS are deliberately independent coordinates. required_secrets rides the record so preflight provisioning works wherever it is fetched from (req-boot-required-secrets-6). Seed order is INSTALLED_APPS order; collector order matters: samsite-compliance reads aws_account nodes (boto3) AND content-matches github_workflow nodes (github_core), so both must run before it. Install order lists substrate (identity_core, compliance_core) before its consumers so git-sourced dependency resolution finds them already installed, not on an index.",
+  "configurations": [
+    {
+      "entity_id": "01a23a4b-3044-75f2-a075-1e951868904b",
+      "collector": "github_core:github_core",
+      "name": "Samsite GitHub repositories",
+      "description": "The repositories samsite's GitHub collection reads: the three-repository list the github_core:collector envelope carried before github_core 0.15.3 moved the scope to the run configuration, with github_core's old default first-run depth of 10.",
+      "secret": "github_core:collector",
+      "enabled": true,
+      "settings": {
+        "scope": {
+          "by": "repositories",
+          "repos": [
+            "unified-systems-com/grid-fixtures-tap",
+            "unified-systems-com/gryphon-playground-tap",
+            "unified-systems-com/identity-core-tap"
+          ]
+        },
+        "initial_run_limit": 10
+      }
+    },
+    {
+      "entity_id": "01a23a4b-3046-7bea-8e71-253f91f0fddf",
+      "collector": "aws_core:boto3",
+      "name": "Samsite AWS GovCloud account",
+      "description": "The reference deployment's AWS read: us-gov-west-1 and us-gov-east-1 on the envelope's own static key, with no account assertion, no type narrowing, no findings limit and no projections or credential-report generation. The regions are the ones the aws_core:boto_collector envelope carried before aws_core 0.10.4 moved them here. samsite's AWS schedule (grift/aws-collector-schedule.grift.json) targets this configuration.",
+      "secret": "aws_core:boto_collector",
+      "enabled": true,
+      "settings": {
+        "regions": [
+          "us-gov-west-1",
+          "us-gov-east-1"
+        ],
+        "access": {
+          "mode": "direct"
+        },
+        "expected_account_id": null,
+        "include_types": null,
+        "exclude_types": null,
+        "accounts_allowed": null,
+        "findings_max_per_region": null,
+        "findings_read_budget_seconds": null,
+        "inspector_finding_types": null,
+        "inspector_compliance_findings": false,
+        "ssm_compliance_findings": false,
+        "generate_credential_report": false
+      }
+    }
+  ],
+  "description": "Samsite demo — stand a fresh instance up end-to-end: seed the plugin GRIFT (AWS/GitHub/KSI/samsite pages + schedules), then fire the collectors that pull the live world in. The configurations section seeds the run configurations the AWS and GitHub collectors read (aws_core 0.10.4 / github_core 0.15.3 moved their run settings out of the envelopes), each fire-collector step names its configuration, and samsite's AWS schedule targets the AWS one; since those releases delete the configurations aws_core 0.10.3 / github_core 0.15.2 seeded and boot cannot delete yet (unified-systems-com/tap#1502), this record boots only on a fresh volume. This record ships IN the samsite plugin (tap_plugin/samsite/boot/, req-boot-bootstrap-records-in-package) and is fetched by pointer: spawn --from git+https://github.com/unified-systems-com/samsite-tap@<rev>#samsite. Every install entry is git-sourced at a pinned immutable tag from its own public repo (anonymous installs; a private fork names a credential per req-plugin-arch-source-secret-5), including samsite itself — the app-of-apps self-reference (req-boot-bootstrap-stage0-3): the carrier you fetch the record FROM and the samsite version it INSTALLS are deliberately independent coordinates. required_secrets rides the record so preflight provisioning works wherever it is fetched from (req-boot-required-secrets-6). Seed order is INSTALLED_APPS order; collector order matters: samsite-compliance reads aws_account nodes (boto3) AND content-matches github_workflow nodes (github_core), so both must run before it. Install order lists substrate (identity_core, compliance_core) before its consumers so git-sourced dependency resolution finds them already installed, not on an index.",
   "install": {
     "plugins": [
       {
@@ -64,8 +112,8 @@
         "source": {
           "type": "git",
           "url": "https://github.com/unified-systems-com/aws-core-tap",
-          "rev": "v0.10.3",
-          "commit": "a739422d196f1610d846c90527ef481eb9575874"
+          "rev": "v0.10.4",
+          "commit": "68b993eab4561a9551a647acfd7dd79199ba9bcf"
         }
       },
       {
@@ -104,8 +152,8 @@
         "source": {
           "type": "git",
           "url": "https://github.com/unified-systems-com/github-core-tap",
-          "rev": "v0.15.2",
-          "commit": "ab15d8dd4b6d22c140747c21b78cb2af0ba1cd71"
+          "rev": "v0.15.3",
+          "commit": "626d306e72bcea5147bd2ba4672230f7a28de684"
         }
       },
       {
@@ -114,8 +162,8 @@
         "source": {
           "type": "git",
           "url": "https://github.com/unified-systems-com/fedramp-20x-ksi-tap",
-          "rev": "v0.5.2",
-          "commit": "7c1107ca286c650fb952446c0d2bdfad40976820"
+          "rev": "v0.5.3",
+          "commit": "d85138ea412cc6c738931eb7e839553344b240fe"
         }
       },
       {
@@ -186,7 +234,8 @@
           "aws_core:boto_collector"
         ],
         "timeout_seconds": 300,
-        "note": "AWS resource graph (Route53/CloudFront/S3/Lambda/IAM/...) + the aws_account node the boundary membership depends on. A full multi-region pull can run well past the 90s default."
+        "note": "AWS resource graph (Route53/CloudFront/S3/Lambda/IAM/...) + the aws_account node the boundary membership depends on. A full multi-region pull can run well past the 90s default.",
+        "configuration": "01a23a4b-3046-7bea-8e71-253f91f0fddf"
       },
       {
         "type": "fire-collector",
@@ -196,7 +245,8 @@
           "github_core:collector"
         ],
         "timeout_seconds": 180,
-        "note": "GitHub repository / Actions data behind the repo landing page."
+        "note": "GitHub repository / Actions data behind the repo landing page.",
+        "configuration": "01a23a4b-3044-75f2-a075-1e951868904b"
       },
       {
         "type": "fire-collector",

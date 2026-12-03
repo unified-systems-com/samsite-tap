@@ -215,10 +215,24 @@ collector configuration, not new scheduling infrastructure.
 `SCHEDULED_TARGET` is the collector's seeded run configuration, never the
 collector: tap 0.6 refuses a schedule that targets a collector
 (`req-tap-cares-runconfig-selection-1`). The samsite-owned AWS schedule
-(`grift/aws-collector-schedule.grift.json`) likewise targets the boto3
-collector's not-configurable configuration that aws_core v0.10.3 seeds
-(`01a225b2-d0dc-7624-bea7-324a1034415d`). When aws_core makes boto3
-configurable and drops that seed, the AWS schedule moves with that repin.
+(`grift/aws-collector-schedule.grift.json`) targets the boto3 run
+configuration the samsite product record declares in its `configurations`
+section (`boot/samsite.boot.json`, entity_id
+`01a23a4b-3046-7bea-8e71-253f91f0fddf`). aws_core v0.10.4 made boto3
+configurable and deletes the not-configurable configuration v0.10.3 seeded,
+so the target is now samsite's, declared beside the credential it reads.
+
+The same record declares the GitHub collector's configuration
+(`01a23a4b-3044-75f2-a075-1e951868904b`, the repositories the
+`github_core:collector` envelope carried before github_core v0.15.3 moved the
+scope out of it), and each credentialed `fire-collector` step names its
+configuration. Core refuses a seeded schedule whose target the profile does
+not seed (`req-tap-cares-runconfig-seed-guard-1`), so a profile that seeds the
+AWS schedule bundle must declare the AWS configuration; the credential-free
+`ci` record seeds samsite bundle by bundle and leaves that one out. Because
+the new aws_core and github_core releases delete their old seeds and boot
+cannot delete yet (unified-systems-com/tap#1502), the samsite record boots
+only on a fresh volume.
 
 #### Acceptance Criteria
 
@@ -226,7 +240,8 @@ configurable and drops that seed, the AWS schedule moves with that repin.
 | --- | --- | :---: | --- | --- |
 | req-samsite-collector-schedule-1 | Daily Cadence | Proposed | The collector is registered with a daily schedule via the `tap_cares` scheduler. | |
 | req-samsite-collector-schedule-2 | No New Scheduler | Proposed | Scheduling reuses the existing scheduler; the collector adds no scheduling machinery. | |
-| req-samsite-collector-schedule-3 | Targets A Run Configuration | Proposed | Each samsite-seeded schedule's `SCHEDULED_TARGET` is a seeded `run_configuration` (samsite's own, or aws_core's boto3 configuration), never a collector. | tap 0.6 (`req-tap-cares-runconfig-selection-1`). |
+| req-samsite-collector-schedule-3 | Targets A Run Configuration | Proposed | Each samsite-seeded schedule's `SCHEDULED_TARGET` is a seeded `run_configuration` (samsite's own, or the boto3 configuration the samsite record declares), never a collector. | tap 0.6 (`req-tap-cares-runconfig-selection-1`); aws_core v0.10.4. |
+| req-samsite-collector-schedule-4 | Record-Declared Collector Configurations | Proposed | The samsite record declares one run configuration each for `aws_core:boto3` and `github_core:github_core`, naming the record's `aws_core:boto_collector` and `github_core:collector` secrets; each credentialed `fire-collector` step names its configuration; no record or bundle names a configuration aws_core v0.10.3 or github_core v0.15.2 seeded; and the `ci` record seeds every samsite bundle but `aws-collector-schedule`, with no configuration and no secret. | Q48 repin (aws_core v0.10.4, github_core v0.15.3). |
 
 ### Identity And Emission History
 ----

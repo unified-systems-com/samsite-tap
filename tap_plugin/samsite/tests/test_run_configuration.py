@@ -1,6 +1,6 @@
 """The compliance collector on tap 0.6.4: its run configuration, the schedules and the run report.
 
-req-samsite-collector-5 and req-samsite-collector-schedule-3
+req-samsite-collector-5, req-samsite-collector-schedule-3 and -4
 (`specs/spec-samsite-compliance-collector-v0.md`). tap 0.6 runs a collector only through a run
 configuration and refuses a schedule that targets a collector (req-tap-cares-runconfig-selection-1);
 0.6.4 has a collector report only through its run context (req-tap-cares-run-report).
@@ -24,10 +24,15 @@ from tap_cares.run_context import CollectionContext
 from tap_cares.run_report import _scope_list
 
 GRIFT = Path(__file__).resolve().parent.parent / "grift"
+BOOT = GRIFT.parent / "boot"
 REGISTRY_KEY = "samsite:samsite-compliance"
-# The boto3 collector's one not-configurable configuration, seeded by aws_core v0.10.3
-# (tap_plugin/aws_core/grift/run-configuration.grift.json).
-AWS_CORE_BOTO3_CONFIGURATION = "01a225b2-d0dc-7624-bea7-324a1034415d"
+# The configurations aws_core v0.10.3 / github_core v0.15.2 seeded, which v0.10.4 / v0.15.3 delete
+# (both collectors became configurable). Nothing samsite ships may target them any more.
+RETIRED_CONFIGURATIONS = {
+    "01a225b2-d0dc-7624-bea7-324a1034415d",
+    "01a225ae-fd4f-7843-9d0e-a9bbc362c844",
+    "01a225ae-fd4f-750e-8a2d-e072f026ef14",
+}
 
 
 def _batch(name: str) -> dict:
@@ -37,6 +42,15 @@ def _batch(name: str) -> dict:
 def _scheduled_target(name: str) -> str:
     (target,) = [e["edge"]["to_entity_id"] for e in _batch(name)["edges"] if e["edge"]["edge_type"] == "SCHEDULED_TARGET"]
     return target
+
+
+def _record(name: str) -> dict:
+    return json.loads((BOOT / f"{name}.boot.json").read_text(encoding="utf-8"))
+
+
+def _profile_configuration(collector: str) -> dict:
+    (entry,) = [c for c in _record("samsite").get("configurations", []) if c["collector"] == collector]
+    return entry
 
 
 def _own_configuration() -> dict:
@@ -71,7 +85,23 @@ def test_the_seeds_pass_core_seed_guard() -> None:
 
     from tap_cares.seed_guard import seed_problems
 
-    assert seed_problems([apps.get_app_config(slug) for slug in ("aws_core", "samsite")]) == []
+    # The AWS schedule targets the configuration the samsite record declares, so the guard is judged
+    # with that record's configurations, as boot judges it.
+    declared = [c["entity_id"] for c in _record("samsite")["configurations"]]
+    plugins = [apps.get_app_config(slug) for slug in ("aws_core", "github_core", "samsite")]
+    assert seed_problems(plugins, profile_configurations=declared) == []
+
+
+@pytest.mark.spec("req-samsite-collector-schedule-3")
+def test_without_the_records_configuration_the_aws_schedule_is_refused() -> None:
+    """The reason the credential-free ci record leaves the aws-collector-schedule bundle out."""
+    from django.apps import apps
+
+    from tap_cares.seed_guard import seed_problems
+
+    problems = seed_problems([apps.get_app_config(slug) for slug in ("aws_core", "samsite")])
+    assert len(problems) == 1
+    assert _profile_configuration("aws_core:boto3")["entity_id"] in problems[0]
 
 
 @pytest.mark.spec("req-samsite-collector-schedule-3")
@@ -80,8 +110,71 @@ def test_the_compliance_schedule_targets_the_seeded_configuration() -> None:
 
 
 @pytest.mark.spec("req-samsite-collector-schedule-3")
-def test_the_aws_schedule_targets_aws_cores_boto3_configuration() -> None:
-    assert _scheduled_target("aws-collector-schedule.grift.json") == AWS_CORE_BOTO3_CONFIGURATION
+def test_the_aws_schedule_targets_the_records_boto3_configuration() -> None:
+    entry = _profile_configuration("aws_core:boto3")
+    assert entry["secret"] == "aws_core:boto_collector"
+    assert _scheduled_target("aws-collector-schedule.grift.json") == entry["entity_id"]
+
+
+# The ci record leaves this bundle out (no credential, so no AWS configuration), so the import itself
+# runs here: the record's AWS configuration is created as boot creates it, then the bundle is seeded
+# through the plugin seed path and its SCHEDULED_TARGET must land on that configuration.
+@pytest.mark.django_db
+@pytest.mark.spec("req-samsite-collector-schedule-3")
+def test_the_aws_schedule_bundle_seeds_onto_the_records_configuration() -> None:
+    from tap_auth.actors import BOOTLOADER, acting_as, get_builtin_actor
+    from tap_cares.registry import reconcile_collector_nodes
+    from tap_cares.services.run_configuration import create_run_configuration
+    from tap_grid.models import Edge
+    from tap_plugins.seeding import import_dimension_vocabulary, resolve_tap_plugin, seed_plugin
+
+    entry = _profile_configuration("aws_core:boto3")
+    actor = get_builtin_actor(BOOTLOADER)
+    with acting_as(actor):
+        import_dimension_vocabulary(actor=actor)
+        reconcile_collector_nodes()
+        create_run_configuration(
+            component=entry["collector"],
+            entity_id=uuid.UUID(entry["entity_id"]),
+            name=entry["name"],
+            description=entry["description"],
+            settings=entry["settings"],
+            seeded_by="boot_profile:samsite",
+        )
+        outcomes = seed_plugin(resolve_tap_plugin("samsite"), actor=actor, bundle_name="aws-collector-schedule")
+    assert [o.ok for o in outcomes] == [True], [o.read_error or o.result.errors for o in outcomes]
+    (edge,) = _batch("aws-collector-schedule.grift.json")["edges"]
+    landed = Edge.objects.get(entity_id=uuid.UUID(edge["entity"]["entity_id"]))
+    assert str(landed.to_entity_id) == entry["entity_id"]
+
+
+@pytest.mark.spec("req-samsite-collector-schedule-4")
+def test_the_records_fire_the_configured_collectors_through_their_configurations() -> None:
+    """Each credentialed fire-collector step names the configuration the record declares for it."""
+    steps = {s["key"]: s for s in _record("samsite")["population"]["steps"] if s["type"] == "fire-collector"}
+    for collector in ("aws_core:boto3", "github_core:github_core"):
+        assert steps[collector]["configuration"] == _profile_configuration(collector)["entity_id"]
+
+
+@pytest.mark.spec("req-samsite-collector-schedule-4")
+def test_no_record_or_bundle_names_a_retired_configuration() -> None:
+    shipped = [*BOOT.glob("*.boot.json"), *GRIFT.glob("*.grift.json")]
+    assert shipped
+    for path in shipped:
+        text = path.read_text(encoding="utf-8")
+        assert not [i for i in RETIRED_CONFIGURATIONS if i in text], path.name
+
+
+@pytest.mark.spec("req-samsite-collector-schedule-4")
+def test_the_ci_record_seeds_every_samsite_bundle_but_the_aws_schedule() -> None:
+    import tomllib
+
+    manifest = tomllib.loads((GRIFT.parent / "tap-plugin.toml").read_text(encoding="utf-8"))
+    ci = _record("ci")
+    seeded = [s.get("bundle") for s in ci["population"]["steps"] if s.get("plugin") == "samsite"]
+    assert None not in seeded, "a samsite step naming no bundle would seed the AWS schedule too"
+    assert seeded == [b for b in manifest["grift"] if b != "aws-collector-schedule"]
+    assert "configurations" not in ci and "required_secrets" not in ci
 
 
 def test_the_run_configuration_bundle_is_listed_first() -> None:

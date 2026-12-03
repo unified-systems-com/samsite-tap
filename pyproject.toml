@@ -45,11 +45,14 @@ dynamic = ["version"]
 # (0.6.0 migration reset; 0.6.4 run report for the collector plugins), the same releases the boot
 # records pin. Older releases are refused by core's compatibility floor (0.6.0) anyway.
 dependencies = [
-    "aws-core-tap>=0.10.3,<0.11",
+    # 0.10.4: boto3 is configurable; samsite's AWS schedule targets the configuration its record declares.
+    "aws-core-tap>=0.10.4,<0.11",
     "sigstore-core-tap>=0.6.0,<0.7",
-    "github-core-tap>=0.15.2,<0.16",
+    # 0.15.3: the GitHub collector is configurable; the record declares its configuration.
+    "github-core-tap>=0.15.3,<0.16",
     "roscale-tap>=0.3.0,<0.4",
-    "fedramp-20x-ksi-tap>=0.5.2,<0.6",
+    # 0.5.3: the SCHEMA_DRIFT fix on the upstream `issue` key.
+    "fedramp-20x-ksi-tap>=0.5.3,<0.6",
     "computing-core-tap>=0.13.0,<0.14",
     # samsite references compliance_core entity/edge-type strings by name
     # (compliance_core__compliance_artifact, SCOPED_TO_COMPLIANCE_BOUNDARY__compliance_core); both exist in 0.9.1.

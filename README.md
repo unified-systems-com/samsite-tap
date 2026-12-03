@@ -94,9 +94,23 @@ tap **0.6.4** or later (`requires_tap = ">=0.6.4"`). The compliance collector im
 which first ships in tap 0.6.4. tap 0.6 also runs a collector only through a run configuration.
 The collector has nothing to configure, so samsite seeds its one `not_configurable` configuration
 (`grift/run-configuration.grift.json`), and both samsite schedules target a run configuration, not
-a collector. Its dependencies are pinned at their first releases on the tap 0.6 line (aws_core
-0.10.3, github_core 0.15.2, compliance_core 0.9.1, fedramp_20x_ksi 0.5.2, roscale 0.3.0 and the
-rest; see `pyproject.toml` and the boot records). samsite 0.2.x and earlier do not load on tap 0.6.
+a collector. Its dependencies are pinned at releases on the tap 0.6 line (aws_core 0.10.4,
+github_core 0.15.3, compliance_core 0.9.1, fedramp_20x_ksi 0.5.3, roscale 0.3.0 and the rest; see
+`pyproject.toml` and the boot records). samsite 0.2.x and earlier do not load on tap 0.6.
+
+**Collector configurations (aws_core 0.10.4, github_core 0.15.3).** The AWS and GitHub collectors
+became configurable: what a run reads moved out of the credential envelopes into run
+configurations, and the `samsite` record now declares both in its `configurations` section. The
+GitHub one reads `unified-systems-com/grid-fixtures-tap`, `unified-systems-com/gryphon-playground-tap`
+and `unified-systems-com/identity-core-tap` (first-run depth 10); the AWS one reads `us-gov-west-1`
+and `us-gov-east-1` on the envelope's own key. samsite's AWS schedule targets that AWS
+configuration, and each `fire-collector` step names its configuration. Operators must edit their
+envelopes: remove `owner`, `repos` and `initial_run_limit` from `github_core/collector`; remove
+`region` and `regions_allowed` from `aws_core/boto_collector` and add the now-required
+`partition` (`aws-us-gov` for the reference deployment). Both releases delete the configurations
+their predecessors seeded and boot cannot delete yet (unified-systems-com/tap#1502), so boot the
+record on a fresh volume. The `ci` record seeds no configuration and so leaves out the AWS
+schedule bundle.
 
 The collector no longer emits the CISA KEV `FETCHES_DOCUMENT` edge, and the landing graph no
 longer nests the KEV catalog in the CISA host: computing_core retired both edge types
