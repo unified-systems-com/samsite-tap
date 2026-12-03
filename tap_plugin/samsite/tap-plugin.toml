@@ -57,9 +57,9 @@ aws-collector-schedule = "grift/aws-collector-schedule.grift.json"
 [[boot.records]]
 name = "samsite"
 description = "Samsite demo end-to-end: full plugin set git-pinned + population (GRIFT seeds, then boto3/github/KSI/samsite-compliance collectors); required_secrets declared for preflight provisioning."
-sha256 = "d905b3f8cdfeff724fd26c748f61ffe4d28672ca9c3c9e195f4b4ded7b1442cb"
+sha256 = "152dd2b68c706d760300129f545968d651f35c21d6873ee3cfce25894f9a6fa0"
 
 [[boot.records]]
 name = "ci"
 description = "RESERVED NAME (req-boot-bootstrap-ci-record): the stack this plugin's own tests run in — depends_on closure + self, offline, credential-free. The consumer flips self to editable."
-sha256 = "2e72c0ea813a49d7c4da85346fcec123421a7d63233bd03ec98fc57aca4a6496"
+sha256 = "6f9535b45263adc9915a1d6099e7e12ca447aac599f100aae87f0d4abd7335d7"

@@ -99,8 +99,8 @@
         "source": {
           "type": "git",
           "url": "https://github.com/unified-systems-com/fedramp-20x-ksi-tap",
-          "rev": "v0.5.3",
-          "commit": "d85138ea412cc6c738931eb7e839553344b240fe"
+          "rev": "v0.5.4",
+          "commit": "502e2ac78982144d8ae79cdaad846e56ddf4904c"
         }
       },
       {
