@@ -1,5 +1,16 @@
 # Changelog
 
+## [0.4.0](https://github.com/unified-systems-com/samsite-tap/compare/v0.3.0...v0.4.0) (2026-12-03)
+
+
+### ⚠ BREAKING CHANGES
+
+* **boot:** needs aws_core >= 0.10.4, github_core >= 0.15.3 and fedramp_20x_ksi >= 0.5.3 (on tap 0.6.4). Operators must remove owner, repos and initial_run_limit from the github_core:collector envelope, and remove region and regions_allowed from the aws_core:boto_collector envelope and add partition (aws-us-gov for the reference deployment). The samsite record boots only on a fresh volume until boot can delete the retired seeds (unified-systems-com/tap#1502).
+
+### Features
+
+* **boot:** run the AWS and GitHub collectors through record-declared configurations ([34f4265](https://github.com/unified-systems-com/samsite-tap/commit/34f4265092f461d48dd16cb2e9f0a515f2c1dee0))
+
 ## [0.3.0](https://github.com/unified-systems-com/samsite-tap/compare/v0.2.8...v0.3.0) (2026-12-03)
 
 
