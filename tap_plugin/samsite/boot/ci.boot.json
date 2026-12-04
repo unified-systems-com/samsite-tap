@@ -79,8 +79,8 @@
         "source": {
           "type": "git",
           "url": "https://github.com/unified-systems-com/administrivia-tap",
-          "rev": "v0.4.0",
-          "commit": "8452d356284e4b9b9f47e2253a4dc1a36fad05ba"
+          "rev": "v0.4.1",
+          "commit": "1bcc0fa7bd48005afcd5ae9c694497f8e88010a8"
         }
       },
       {
@@ -99,8 +99,8 @@
         "source": {
           "type": "git",
           "url": "https://github.com/unified-systems-com/fedramp-20x-ksi-tap",
-          "rev": "v0.5.4",
-          "commit": "502e2ac78982144d8ae79cdaad846e56ddf4904c"
+          "rev": "v0.5.7",
+          "commit": "a27a6da5346269500b103a552846775fc04bbd5e"
         }
       },
       {
