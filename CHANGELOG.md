@@ -1,5 +1,13 @@
 # Changelog
 
+## [0.4.4](https://github.com/unified-systems-com/samsite-tap/compare/v0.4.3...v0.4.4) (2026-12-05)
+
+
+### Bug Fixes
+
+* **grift:** seeded CARES nodes inherit their dimension from core ([0c07b7c](https://github.com/unified-systems-com/samsite-tap/commit/0c07b7c33c3fdaf352128f8c3df89c626ff75346))
+* **grift:** seeded CARES nodes inherit their dimension from core ([8183cd3](https://github.com/unified-systems-com/samsite-tap/commit/8183cd3249e55912a374c5752b92254965a01382))
+
 ## [0.4.3](https://github.com/unified-systems-com/samsite-tap/compare/v0.4.2...v0.4.3) (2026-12-03)
 
 
