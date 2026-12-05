@@ -1,5 +1,5 @@
 manifest_version = "0"
-plugin_version = "0.4.3" # x-release-please-version
+plugin_version = "0.4.4" # x-release-please-version
 # The run report (tap#1447): the compliance collector implements run(self, ctx) and reports only
 # through ctx, which first ships in core 0.6.4. 0.6.0 also reset every migration chain (samsite ships
 # none), refuses GRIFT headers below spine 2 / batch 2, and runs a collector only through a run
@@ -57,9 +57,9 @@ aws-collector-schedule = "grift/aws-collector-schedule.grift.json"
 [[boot.records]]
 name = "samsite"
 description = "Samsite demo end-to-end: full plugin set git-pinned + population (GRIFT seeds, then boto3/github/KSI/samsite-compliance collectors); required_secrets declared for preflight provisioning."
-sha256 = "5b520ef56b1c9b2880afc83b82908aff74b8357401b6a6df858af76b9cfbc736"
+sha256 = "12d1962612a8f4071d50b0c0cdc5eadfe11d10626068e3987d69881348d21805"
 
 [[boot.records]]
 name = "ci"
 description = "RESERVED NAME (req-boot-bootstrap-ci-record): the stack this plugin's own tests run in — depends_on closure + self, offline, credential-free. The consumer flips self to editable."
-sha256 = "f8bdd8bec8f5cef6e94952342d53c956bce4b469a8b886b4a9b959ff20cea963"
+sha256 = "63742254c3f99e2b67de63086d1440cc019ed418c03124f001aae6112de9957c"
