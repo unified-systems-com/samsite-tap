@@ -20,7 +20,7 @@
             "entity_id": "019e663a-8f09-77d1-bdde-e0f168af4d4a",
             "entity_type": "schedule",
             "name": "AWS Core collector — mid-day",
-            "dimensions": {"tap_cares": "schedule"}
+            "dimensions": {}
           },
           "node": {
             "name": "AWS Core collector — mid-day",

@@ -29,9 +29,7 @@
             "entity_id": "01a23993-b5d8-71ea-8daf-29b451944f74",
             "entity_type": "run_configuration",
             "name": "Samsite Compliance Collector",
-            "dimensions": {
-              "tap_cares": "run_configuration"
-            }
+            "dimensions": {}
           },
           "node": {
             "name": "Samsite Compliance Collector",
