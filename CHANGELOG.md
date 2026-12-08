@@ -1,5 +1,15 @@
 # Changelog
 
+## [0.4.4](https://github.com/unified-systems-com/samsite-tap/compare/v0.4.3...v0.4.4) (2026-12-08)
+
+
+### Bug Fixes
+
+* **grift:** seeded CARES nodes inherit their dimension from core ([0c07b7c](https://github.com/unified-systems-com/samsite-tap/commit/0c07b7c33c3fdaf352128f8c3df89c626ff75346))
+* **grift:** seeded CARES nodes inherit their dimension from core ([8183cd3](https://github.com/unified-systems-com/samsite-tap/commit/8183cd3249e55912a374c5752b92254965a01382))
+* raise the tap floor to v0.7.1 (tap[#1760](https://github.com/unified-systems-com/samsite-tap/issues/1760)); sigstore_core 0.7.0, deps to fleet tags ([1b6b76a](https://github.com/unified-systems-com/samsite-tap/commit/1b6b76a66143da244d292bffc3dd49c2e5d33fcf))
+* raise the tap floor to v0.7.1 (tap[#1760](https://github.com/unified-systems-com/samsite-tap/issues/1760)); sigstore_core 0.7.0, deps to fleet tags ([e5becc5](https://github.com/unified-systems-com/samsite-tap/commit/e5becc5bf39ac4844823f0c208720542e2cc234b))
+
 ## [0.4.3](https://github.com/unified-systems-com/samsite-tap/compare/v0.4.2...v0.4.3) (2026-12-03)
 
 
