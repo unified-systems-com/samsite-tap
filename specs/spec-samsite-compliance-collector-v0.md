@@ -89,10 +89,12 @@ naming `samsite:samsite-compliance` by natural key
 `OVERLAP_WITHIN_CONFIGURATION = OVERLAP_ACROSS_CONFIGURATIONS = False`: two
 overlapping runs would race the same deterministic ids.
 
-**Core floor.** The collector needs tap 0.6.4 (`requires_tap = ">=0.6.4"`):
-the run report (`run(self, ctx)`) first ships there, and 0.6.0 runs a collector
-only through a run configuration. samsite ships no migrations, so the 0.6.0
-migration reset changes nothing here. samsite v0.2.x and earlier call
+**Core floor.** The plugin's floor is tap 0.7.1 (`requires_tap = ">=0.7.1"`),
+the fleet floor (tap#1760): the run's scratch (`ctx.scratch_env()`) is where
+sigstore_core 0.7.0 keeps its TUF trust-root cache. The collector itself needs
+tap 0.6.4: the run report (`run(self, ctx)`) first ships there, and 0.6.0 runs
+a collector only through a run configuration. samsite ships no migrations, so
+the 0.6.0 migration reset changes nothing here. samsite v0.2.x and earlier call
 `run(self)` and do not load on tap 0.6.
 
 #### Acceptance Criteria
@@ -138,6 +140,10 @@ through **`sigstore_core`** — the canonical TAP-side verifier — calling
 `sigstore_core.verify.verify_bundle`, never importing `sigstore.*` directly
 (the original inline `compliance_collector/verify.py` was removed when this
 plugin became sigstore_core's first consumer; see `req-sigstore-core-verify-8`).
+It hands the call its run's context (`run_context=ctx`), which sigstore_core
+0.7.0 requires: the TUF trust-root cache lives in that run's scratch
+(`req-sigstore-core-verify-9`), so the collector makes no cache directory of
+its own.
 
 Each verified bundle is decomposed via `sigstore_core.decompose.bundle_to_grift_fragment`
 into the transparency-log graph — a `rekor_log_entry` node, a `sigstore_ca`
@@ -169,7 +175,7 @@ sandbox/satellite concern and is out of scope.
 
 | ACID | Title | Status | Description | Notes |
 | --- | --- | :---: | --- | --- |
-| req-samsite-collector-verify-1 | Bundles Verified | Implemented | Each artifact is verified against its `.bundle` via `sigstore_core.verify_bundle` (not `sigstore.*` directly); the result is recorded. | |
+| req-samsite-collector-verify-1 | Bundles Verified | Implemented | Each artifact is verified against its `.bundle` via `sigstore_core.verify_bundle` (not `sigstore.*` directly); the result is recorded. | sigstore_core 0.7.0: each call passes the run's context (`run_context=ctx`). `tests/test_run_configuration.py::test_every_verification_is_handed_the_calling_runs_context`. |
 | req-samsite-collector-verify-2 | Failure Is Visible, Not Fatal | Implemented | A failed/unverifiable signature is recorded as such; the artifact still collects; the run does not abort. | |
 | req-samsite-collector-verify-3 | Bounded Evaluation Only | Implemented | v0 verification is signature/proof/schema checking and parsing — never executing fetched content as code. | |
 | req-samsite-collector-verify-4 | Signature Graph Emitted | Implemented | Each verified bundle is decomposed via `sigstore_core.bundle_to_grift_fragment` into a `rekor_log_entry` + `sigstore_ca` + `ATTESTED_BY_LOG_ENTRY`/`CERT_ISSUED_BY_CA`, merged into the batch; `SIGNED_BY_IDENTITY` is added when the signing `github_workflow` resolves to a single node via Gryphon; the `oidc_issuer` node is ensured in-batch and the hotlinked `IDENTITY_VOUCHED_BY_ISSUER` edge emitted. | Cross-plugin workflow *read* + oidc_issuer ensure-exists are the consumer's job per `req-sigstore-core-edges-5`/`-7`. |

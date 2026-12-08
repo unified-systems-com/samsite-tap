@@ -3,11 +3,13 @@
 req-samsite-collector-5, req-samsite-collector-schedule-3 and -4
 (`specs/spec-samsite-compliance-collector-v0.md`). tap 0.6 runs a collector only through a run
 configuration and refuses a schedule that targets a collector (req-tap-cares-runconfig-selection-1);
-0.6.4 has a collector report only through its run context (req-tap-cares-run-report).
+0.6.4 has a collector report only through its run context (req-tap-cares-run-report). sigstore_core
+0.7.0's verify_bundle requires that context too (req-samsite-collector-verify-1).
 """
 
 from __future__ import annotations
 
+import inspect
 import json
 import urllib.error
 import uuid
@@ -17,6 +19,7 @@ import pytest
 from tap_plugin.samsite.collectors.compliance_collector import collector as collector_module
 from tap_plugin.samsite.collectors.compliance_collector.collector import SamsiteComplianceCollector
 from tap_plugin.samsite.collectors.compliance_collector.manifest import load_manifest
+from tap_plugin.sigstore_core import verify as sigstore_verify
 
 from tap_cares import NOT_CONFIGURABLE
 from tap_cares.collectors.base import CollectorConfig
@@ -196,8 +199,46 @@ def _context() -> tuple[SamsiteComplianceCollector, CollectionContext]:
             secret_ref="",
         )
     )
-    ctx = CollectionContext(collector.config, collector_class=SamsiteComplianceCollector, registry_key=REGISTRY_KEY)
+    # A bare context with no job row behind it (tap#1737): it counts nothing and has no scratch.
+    ctx = CollectionContext(
+        collector.config, collector_class=SamsiteComplianceCollector, registry_key=REGISTRY_KEY, run=None
+    )
     return collector, ctx
+
+
+class _VerifyCalled(Exception):
+    """Raised by the stand-in verifier once it has recorded the call, so the run stops there."""
+
+
+@pytest.mark.spec("req-samsite-collector-verify-1")
+def test_every_verification_is_handed_the_calling_runs_context(monkeypatch: pytest.MonkeyPatch) -> None:
+    """sigstore_core 0.7.0: verify_bundle requires run_context=ctx and keeps its TUF cache in that run's scratch.
+
+    The call is bound against the real verify_bundle's signature, so a call that omits run_context (or
+    passes it positionally) fails here exactly as it would against sigstore_core 0.7.0.
+    """
+    manifest = load_manifest()
+    assert any(a.get("bundle_path") for a in manifest["artifacts"]), "the manifest names no signed artifact"
+    calls: list[inspect.BoundArguments] = []
+
+    def fetch(url: str) -> bytes:
+        return b"{}"
+
+    def record(*args: object, **kwargs: object) -> object:
+        calls.append(inspect.signature(sigstore_verify.verify_bundle).bind(*args, **kwargs))
+        raise _VerifyCalled
+
+    monkeypatch.setattr(collector_module, "_fetch", fetch)
+    monkeypatch.setattr(collector_module, "verify_bundle", record)
+    collector, ctx = _context()
+
+    with pytest.raises(_VerifyCalled):
+        collector.run(ctx)
+
+    (call,) = calls
+    assert call.arguments["run_context"] is ctx
+    assert isinstance(call.arguments["policy"], sigstore_verify.GitHubWorkflowPolicy)
+    assert call.arguments["policy"].github_repository == manifest["verification"]["github_repository"]
 
 
 # The boundary-membership phase reads aws_account nodes through Gryphon, on the search_readonly connection.

@@ -1,6 +1,11 @@
 {
   "version": 1,
   "profile_kind": "dev_local",
+  "identity": {
+    "grid_id": "environment",
+    "secret_key": "environment",
+    "note": "Development and CI: TAP_GRID_ID and SECRET_KEY come from the environment, and no initializer runs (tap#1731)."
+  },
   "required_secrets": [
     {
       "scope": "aws_core",
@@ -72,8 +77,8 @@
         "source": {
           "type": "git",
           "url": "https://github.com/unified-systems-com/administrivia-tap",
-          "rev": "v0.4.0",
-          "commit": "8452d356284e4b9b9f47e2253a4dc1a36fad05ba"
+          "rev": "v0.4.2",
+          "commit": "130e4fddfac417843860c3ff3850cc20ad07bc06"
         }
       },
       {
@@ -82,8 +87,8 @@
         "source": {
           "type": "git",
           "url": "https://github.com/unified-systems-com/computing-core-tap",
-          "rev": "v0.13.0",
-          "commit": "273aeb91d879758692980d1fb8e8f7ccd1e69ff8"
+          "rev": "v0.13.1",
+          "commit": "b41a1daeaa3899820e00a826546485ec2ddbe2cb"
         }
       },
       {
@@ -92,8 +97,8 @@
         "source": {
           "type": "git",
           "url": "https://github.com/unified-systems-com/roscale-tap",
-          "rev": "v0.3.0",
-          "commit": "92f8d85d82088d70be1da6869461183b9009fab0"
+          "rev": "v0.3.1",
+          "commit": "19297370abfd3ae2b5d904b73a4a2421b2a4403f"
         }
       },
       {
@@ -102,8 +107,8 @@
         "source": {
           "type": "git",
           "url": "https://github.com/unified-systems-com/identity-core-tap",
-          "rev": "v0.2.0",
-          "commit": "3a6a695c4ef2b7f3149bd46684c6210b99d0836f"
+          "rev": "v0.2.1",
+          "commit": "c9ff3babf2f1d5dcb5bc5aa0d477540580589ef8"
         }
       },
       {
@@ -112,8 +117,8 @@
         "source": {
           "type": "git",
           "url": "https://github.com/unified-systems-com/aws-core-tap",
-          "rev": "v0.10.4",
-          "commit": "68b993eab4561a9551a647acfd7dd79199ba9bcf"
+          "rev": "v0.10.5",
+          "commit": "1ba8e7b69367072382827d70971465adcee4b5af"
         }
       },
       {
@@ -122,8 +127,8 @@
         "source": {
           "type": "git",
           "url": "https://github.com/unified-systems-com/sigstore-core-tap",
-          "rev": "v0.6.0",
-          "commit": "f0d3e8a171cd754b0c2ea81cd1330be38888d210"
+          "rev": "v0.7.0",
+          "commit": "44fdadd5d8e8348a8d3c85ab49c3497c05539f30"
         }
       },
       {
@@ -132,8 +137,8 @@
         "source": {
           "type": "git",
           "url": "https://github.com/unified-systems-com/git-core-tap",
-          "rev": "v0.2.0",
-          "commit": "877f50940d31a39aa736ab1e52cfe76811962368"
+          "rev": "v0.2.1",
+          "commit": "fffdfbaaaa0776b2d0471867471b3563d9f59eba"
         }
       },
       {
@@ -142,8 +147,8 @@
         "source": {
           "type": "git",
           "url": "https://github.com/unified-systems-com/compliance-core-tap",
-          "rev": "v0.9.1",
-          "commit": "e7b30df7fc244888d8df07201c51ba1849b30cd0"
+          "rev": "v0.9.3",
+          "commit": "0a1c25ab5747d93f412f42f118e3efb1f195bc14"
         }
       },
       {
@@ -152,8 +157,8 @@
         "source": {
           "type": "git",
           "url": "https://github.com/unified-systems-com/github-core-tap",
-          "rev": "v0.15.3",
-          "commit": "626d306e72bcea5147bd2ba4672230f7a28de684"
+          "rev": "v0.15.5",
+          "commit": "6b7d094106862dfe7dc9254bf317f1f4b063424b"
         }
       },
       {
@@ -162,8 +167,8 @@
         "source": {
           "type": "git",
           "url": "https://github.com/unified-systems-com/fedramp-20x-ksi-tap",
-          "rev": "v0.5.4",
-          "commit": "502e2ac78982144d8ae79cdaad846e56ddf4904c"
+          "rev": "v0.5.9",
+          "commit": "4071583ed062ec27cd2de7d97638889a0b144a36"
         }
       },
       {
@@ -181,8 +186,8 @@
         "source": {
           "type": "git",
           "url": "https://github.com/unified-systems-com/grid-fixtures-tap",
-          "rev": "v0.4.1",
-          "commit": "dec9e7dcee674a4c78c0b09762050a25a044c8ff"
+          "rev": "v0.4.3",
+          "commit": "d1ca7bde9af1a6eb58083aeecb107f3c4faa76b5"
         }
       }
     ]

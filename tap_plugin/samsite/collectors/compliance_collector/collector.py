@@ -266,11 +266,12 @@ class SamsiteComplianceCollector(CollectorBase):
             # Verify the signature if a bundle came back — via sigstore_core,
             # the canonical verifier. Keep the back-compat verification dict for
             # the artifact decompose functions; keep the full VerificationResult
-            # for the sigstore_core signature-graph emission in Phase 2.
+            # for the sigstore_core signature-graph emission in Phase 2. sigstore_core 0.7.0 takes
+            # this run's context and keeps its TUF trust-root cache in the run's scratch.
             verification: dict[str, Any] | None = None
             verify_result: Any = None
             if bundle_bytes is not None:
-                verify_result = verify_bundle(body, bundle_bytes, policy=policy)
+                verify_result = verify_bundle(body, bundle_bytes, policy=policy, run_context=ctx)
                 verification = sigstore_link.verification_dict(verify_result)
                 if verification["signature_verified"] is True:
                     ctx.report.info(

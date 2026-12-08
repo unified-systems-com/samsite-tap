@@ -89,14 +89,18 @@ own, [the operator guide](docs/doc-samsite-operator-guide.md) covers the entire 
 
 ## Requires
 
-tap **0.6.4** or later (`requires_tap = ">=0.6.4"`). The compliance collector implements
+tap **0.7.1** or later (`requires_tap = ">=0.7.1"`), the fleet floor (tap#1760): the boot records
+carry the identity block (tap#1759), and each run has its own scratch (`ctx.scratch_env()`), where
+sigstore_core 0.7.0 keeps its TUF trust-root cache. The compliance collector implements
 `run(self, ctx)` and reports only through the run report, with one scope per manifest artifact,
 which first ships in tap 0.6.4. tap 0.6 also runs a collector only through a run configuration.
 The collector has nothing to configure, so samsite seeds its one `not_configurable` configuration
 (`grift/run-configuration.grift.json`), and both samsite schedules target a run configuration, not
-a collector. Its dependencies are pinned at releases on the tap 0.6 line (aws_core 0.10.4,
-github_core 0.15.3, compliance_core 0.9.1, fedramp_20x_ksi 0.5.3, roscale 0.3.0 and the rest; see
-`pyproject.toml` and the boot records). samsite 0.2.x and earlier do not load on tap 0.6.
+a collector. Its dependencies are pinned at their releases on the tap 0.7.1 floor (aws_core 0.10.5,
+github_core 0.15.5, sigstore_core 0.7.0, compliance_core 0.9.3, fedramp_20x_ksi 0.5.9, roscale 0.3.1
+and the rest; see `pyproject.toml` and the boot records). sigstore_core 0.7.0 is breaking: its
+`verify_bundle` requires the calling run's context, which the collector passes (`run_context=ctx`).
+samsite 0.2.x and earlier do not load on tap 0.6.
 
 **Collector configurations (aws_core 0.10.4, github_core 0.15.3).** The AWS and GitHub collectors
 became configurable: what a run reads moved out of the credential envelopes into run
