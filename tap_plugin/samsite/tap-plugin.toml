@@ -1,5 +1,5 @@
 manifest_version = "0"
-plugin_version = "0.4.3" # x-release-please-version
+plugin_version = "0.4.4" # x-release-please-version
 # The fleet floor (tap#1760): the boot-record identity block (tap#1759) and the run's scratch
 # (ctx.scratch_env(), req-tap-plugin-datadir-scratch-env), where sigstore_core 0.7.0 keeps its TUF
 # trust-root cache for the verify_bundle call the compliance collector makes with run_context=ctx.
