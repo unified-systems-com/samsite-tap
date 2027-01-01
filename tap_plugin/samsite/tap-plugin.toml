@@ -8,7 +8,7 @@ plugin_version = "0.4.4" # x-release-please-version
 # none), refuses GRIFT headers below spine 2 / batch 2, and runs a collector only through a run
 # configuration, which grift/run-configuration.grift.json seeds. Every plugin pinned in the ci record
 # declares a floor at or below this one (req-tap-plugin-extdev-repo-ci-7).
-requires_tap = ">=0.7.1"
+requires_tap = ">=0.9.3"
 slug = "samsite"
 name = "Samsite"
 description = "Projection plugin for George's live reproduction of Sam Aydlette's static site + FedRAMP 20x compliance machinery (target of the Sam demo)."
@@ -60,9 +60,9 @@ aws-collector-schedule = "grift/aws-collector-schedule.grift.json"
 [[boot.records]]
 name = "samsite"
 description = "Samsite demo end-to-end: full plugin set git-pinned + population (GRIFT seeds, then boto3/github/KSI/samsite-compliance collectors); required_secrets declared for preflight provisioning."
-sha256 = "9201b4a480acc44786447723209ae4da8da4156c5d2b92bf65b428b9b3ed6f55"
+sha256 = "b75277b5788f95dd324f0eabdfb54ee06ce5daa4fcbdbab65af65c3d2c558bf5"
 
 [[boot.records]]
 name = "ci"
 description = "RESERVED NAME (req-boot-bootstrap-ci-record): the stack this plugin's own tests run in — depends_on closure + self, offline, credential-free. The consumer flips self to editable."
-sha256 = "431bc590f1c241d753885b381f54c83c66cc3f5c7d8346faf7c1cd53f64d40bc"
+sha256 = "b645da37cb75fd82e8804b59e0d8abb931a033e088c7e3c4753b3e4414871b6a"
