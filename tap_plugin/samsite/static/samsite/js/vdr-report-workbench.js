@@ -26,15 +26,21 @@
     var cards = root.querySelectorAll("[data-ss-facet]:not(.is-empty)");  // zero-count facets are inert
     var clears = root.querySelectorAll("[data-ss-facet-clear]");
     var input = root.querySelector("[data-ss-facet-filter]");
-    var active = {};  // key -> {field, type, value}
+    var active = new Map();  // key -> {field, type, value}
 
     function getTable() {
-      if (!(window.Tabulator && Tabulator.findTable)) return null;
-      var found = Tabulator.findTable(mountSel);
+      var tabulator = window.Tabulator;
+      if (!(tabulator && tabulator.findTable)) return null;
+      var found = tabulator.findTable(mountSel);
       return (found && found.length) ? found[0] : null;
     }
+    // A row's own value for a field named by the markup; a name the row does not hold reads as undefined.
+    function valueOf(row, name) {
+      var held = Object.getOwnPropertyDescriptor(row, name);
+      return held ? held.value : undefined;
+    }
     function matches(row, f) {
-      var v = row[f.field];
+      var v = valueOf(row, f.field);
       if (f.type === "eq") return String(v) === String(f.value);
       return v === true;  // bool
     }
@@ -42,30 +48,27 @@
       var table = getTable();
       if (!table) return;
       var term = ((input && input.value) || "").trim().toLowerCase();
-      var facets = Object.keys(active).map(function (k) { return active[k]; });
+      var facets = Array.from(active.values());
       table.setFilter(function (row) {
-        for (var i = 0; i < facets.length; i++) { if (!matches(row, facets[i])) return false; }
-        if (term) {
-          for (var j = 0; j < TEXT_FIELDS.length; j++) {
-            var val = row[TEXT_FIELDS[j]];
-            if (val != null && String(val).toLowerCase().indexOf(term) !== -1) return true;
-          }
-          return false;
-        }
-        return true;
+        if (!facets.every(function (f) { return matches(row, f); })) return false;
+        if (!term) return true;
+        return TEXT_FIELDS.some(function (name) {
+          var val = valueOf(row, name);
+          return val != null && String(val).toLowerCase().indexOf(term) !== -1;
+        });
       });
     }
 
     cards.forEach(function (card) {
       card.addEventListener("click", function () {
         var key = card.getAttribute("data-ss-facet");
-        if (active[key]) { delete active[key]; card.classList.remove("is-active"); }
+        if (active.has(key)) { active.delete(key); card.classList.remove("is-active"); }
         else {
-          active[key] = {
+          active.set(key, {
             field: card.getAttribute("data-ss-facet-field"),
             type: card.getAttribute("data-ss-facet-type") || "bool",
             value: card.getAttribute("data-ss-facet-value"),
-          };
+          });
           card.classList.add("is-active");
         }
         apply();
@@ -73,7 +76,7 @@
     });
     clears.forEach(function (el) {
       el.addEventListener("click", function () {
-        active = {};
+        active.clear();
         cards.forEach(function (c) { c.classList.remove("is-active"); });
         apply();
       });
