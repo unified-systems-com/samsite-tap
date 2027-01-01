@@ -25,8 +25,8 @@ jobs:
     permissions:
       contents: read
       security-events: write
-    # Pinned to unified-systems-com/tap v0.7.1 (9556e367), the manifest floor: plugin-ci's harness is
+    # Pinned to unified-systems-com/tap v0.10.0-rc.3 (c94e0b23), the manifest floor: plugin-ci's harness is
     # core at the floor (tap#1760). Renovate does not track this pin: move it with the floor.
-    uses: unified-systems-com/tap/.github/workflows/plugin-ci.yml@9556e3670b1bc90351bae0b89fd4bb5f6fc2e831
+    uses: unified-systems-com/tap/.github/workflows/plugin-ci.yml@c94e0b23f2d5d594fd775935253b5d00574cae27 # v0.10.0-rc.3
     with:
       plugin_slug: samsite
