@@ -118,6 +118,7 @@ class VdrReportWorkbenchPanelType:
     js: ClassVar[list[str]] = [
         "tap_web/js/lib/tabulator.min.js",
         "tap_web/js/panel-table.js",
+        "samsite/js/vdr-report-workbench.js",
     ]
     config_defaults: ClassVar[dict[str, Any]] = {"entity_id_var": DEFAULT_VAR_NAME}
 

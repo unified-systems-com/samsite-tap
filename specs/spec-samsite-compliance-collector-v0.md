@@ -89,9 +89,13 @@ naming `samsite:samsite-compliance` by natural key
 `OVERLAP_WITHIN_CONFIGURATION = OVERLAP_ACROSS_CONFIGURATIONS = False`: two
 overlapping runs would race the same deterministic ids.
 
-**Core floor.** The plugin's floor is tap 0.7.1 (`requires_tap = ">=0.7.1"`),
-the fleet floor (tap#1760): the run's scratch (`ctx.scratch_env()`) is where
-sigstore_core 0.7.0 keeps its TUF trust-root cache. The collector itself needs
+**Core floor.** The plugin's floor is tap 0.10 (`requires_tap = ">=0.10.0-rc.3"`),
+a breaking release that boots fresh grids only (tap#1760). The seeded run
+configuration states `reconcile_authority` false and `reconcile_budget` 0, which
+0.10 requires on a collector configuration and never fills in; false and 0 keep
+the behaviour before the fields existed (a run retires nothing, and with
+authority off the budget sets no limit). The run's scratch (`ctx.scratch_env()`) is where
+sigstore_core keeps its TUF trust-root cache. The collector itself needs
 tap 0.6.4: the run report (`run(self, ctx)`) first ships there, and 0.6.0 runs
 a collector only through a run configuration. samsite ships no migrations, so
 the 0.6.0 migration reset changes nothing here. samsite v0.2.x and earlier call

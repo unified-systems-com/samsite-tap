@@ -142,6 +142,8 @@ def test_the_aws_schedule_bundle_seeds_onto_the_records_configuration() -> None:
             name=entry["name"],
             description=entry["description"],
             settings=entry["settings"],
+            reconcile_authority=entry["reconcile_authority"],
+            reconcile_budget=entry["reconcile_budget"],
             seeded_by="boot_profile:samsite",
         )
         outcomes = seed_plugin(resolve_tap_plugin("samsite"), actor=actor, bundle_name="aws-collector-schedule")
@@ -149,6 +151,16 @@ def test_the_aws_schedule_bundle_seeds_onto_the_records_configuration() -> None:
     (edge,) = _batch("aws-collector-schedule.grift.json")["edges"]
     landed = Edge.objects.get(entity_id=uuid.UUID(edge["entity"]["entity_id"]))
     assert str(landed.to_entity_id) == entry["entity_id"]
+
+
+def test_every_collector_configuration_states_that_a_run_retires_nothing() -> None:
+    """tap 0.10 requires both fields on a collector configuration and fills neither in. False and 0
+    keep the behaviour before they existed: a run retires nothing it no longer observes."""
+    stated = [_own_configuration()["node"], *_record("samsite")["configurations"]]
+    assert len(stated) == 3
+    for configuration in stated:
+        assert configuration["reconcile_authority"] is False
+        assert configuration["reconcile_budget"] == 0
 
 
 @pytest.mark.spec("req-samsite-collector-schedule-4")
