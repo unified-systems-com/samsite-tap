@@ -1,5 +1,18 @@
 # Changelog
 
+## [0.5.0](https://github.com/unified-systems-com/samsite-tap/compare/v0.4.4...v0.5.0) (2027-01-01)
+
+
+### ⚠ BREAKING CHANGES
+
+* requires tap 0.10 on a fresh grid; tap 0.9 and earlier are no longer supported.
+
+### Bug Fixes
+
+* pin administrivia v0.5.1 ([0c9bcbb](https://github.com/unified-systems-com/samsite-tap/commit/0c9bcbb7cb78440d167ca406f0292539431987d6))
+* run on tap 0.10 ([ab634b3](https://github.com/unified-systems-com/samsite-tap/commit/ab634b3c5ae6a80f5d5a50f728789a1d3292b96e))
+* the facet script reads rows and facets without computed keys ([f6d85d5](https://github.com/unified-systems-com/samsite-tap/commit/f6d85d5938837c41fcd35ddaec55e28389da928c))
+
 ## [0.4.4](https://github.com/unified-systems-com/samsite-tap/compare/v0.4.3...v0.4.4) (2026-12-08)
 
 
