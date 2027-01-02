@@ -52,24 +52,24 @@ dynamic = ["version"]
 dependencies = [
     # 0.10.4: boto3 is configurable; samsite's AWS schedule targets the configuration its record declares.
     # 0.12.1: its release on tap 0.10 that accepts computing-core 0.18.
-    "aws-core-tap>=0.12.1,<0.13",
+    "aws-core-tap>=0.12.2,<0.13",
     # 0.7.0 was breaking: verify_bundle requires run_context=ctx and
     # keeps the TUF trust-root cache in that run's scratch. The collector passes it; 0.8.0: its release on tap 0.10.
-    "sigstore-core-tap>=0.8.0,<0.9",
+    "sigstore-core-tap>=0.8.1,<0.9",
     # 0.15.3: the GitHub collector is configurable; the record declares its configuration.
     # 0.16.0: its release on tap 0.10.
-    "github-core-tap>=0.16.0,<0.17",
-    "roscale-tap>=0.4.0,<0.5",
+    "github-core-tap>=0.16.1,<0.17",
+    "roscale-tap>=0.4.1,<0.5",
     # 0.5.3: the SCHEMA_DRIFT fix on the upstream `issue` key. 0.6.0: its release on tap 0.10.
-    "fedramp-20x-ksi-tap>=0.6.0,<0.7",
-    "computing-core-tap>=0.18.0,<0.19",
+    "fedramp-20x-ksi-tap>=0.6.1,<0.7",
+    "computing-core-tap>=0.18.1,<0.19",
     # samsite references compliance_core entity/edge-type strings by name
     # (compliance_core__compliance_artifact, SCOPED_TO_COMPLIANCE_BOUNDARY__compliance_core); both exist in 0.9.1.
     # 0.10.1: its release on tap 0.10.
-    "compliance-core-tap>=0.10.1,<0.11",
+    "compliance-core-tap>=0.10.2,<0.11",
     # identity_core__human (people seed, landing MATCH) and identity_core__oidc_issuer exist in 0.2.0 (samsite-tap#33).
     # 0.3.0: its release on tap 0.10.
-    "identity-core-tap>=0.3.0,<0.4",
+    "identity-core-tap>=0.3.1,<0.4",
 ]
 
 [project.entry-points."tap.plugins"]
