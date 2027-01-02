@@ -8,7 +8,7 @@ plugin_version = "0.5.0" # x-release-please-version
 # none), refuses GRIFT headers below spine 2 / batch 2, and runs a collector only through a run
 # configuration, which grift/run-configuration.grift.json seeds. Every plugin pinned in the ci record
 # declares a floor at or below this one (req-tap-plugin-extdev-repo-ci-7).
-requires_tap = ">=0.10.0-rc.3"  # tap 0.10 is a breaking release: it boots fresh grids only, and it requires install.offline in boot records and at_most_one_live_per_source on edge types (unified-systems-com/tap#1760)
+requires_tap = ">=0.10.1"  # tap 0.10 is a breaking release: it boots fresh grids only, and it requires install.offline in boot records and at_most_one_live_per_source on edge types (unified-systems-com/tap#1760)
 slug = "samsite"
 name = "Samsite"
 description = "Projection plugin for George's live reproduction of Sam Aydlette's static site + FedRAMP 20x compliance machinery (target of the Sam demo)."
@@ -21,15 +21,15 @@ description = "Projection plugin for George's live reproduction of Sam Aydlette'
 # stays profile-explicit (fire-collector order) for auditability and is invisible to
 # the import graph by design (spec req-plugin-arch-dependencies-3, Tier 2).
 depends_on = [
-    { slug = "fedramp_20x_ksi", min_version = "0.6.0", note = "Seeded by the product record: the FedRAMP 20x KSI story the demo tells. Floor v0.6.0: its release on TAP 0.10 (tap#1760)." },
-    { slug = "aws_core", min_version = "0.12.1", note = "Seeded by the product record: the AWS inventory the demo shows. Floor v0.12.1: its release on TAP 0.10 (tap#1760)." },
-    { slug = "computing_core", min_version = "0.18.0", note = "Seeded by the product record: the compute vocabulary the demo's grid carries. Floor v0.18.0: its release on TAP 0.10 (tap#1760)." },
-    { slug = "administrivia", min_version = "0.5.1", note = "Floor 0.5.1: it drops the copy of the entity pages core owns, which core's core-names-no-plugin guard fails on (administrivia-tap#77). Seeded by the product record: the admin pages the frozen demo shows. Floor v0.5.0: its release on TAP 0.10 (tap#1760)." },
-    { slug = "sigstore_core", min_version = "0.8.0", note = "compliance_collector imports sigstore verify/decompose helpers + models at import time. Floor v0.8.0: its release on TAP 0.10 (tap#1760), and the first whose verify_bundle requires run_context=ctx, keeping the TUF trust-root cache in the run's scratch (breaking; accepts 0.7.x only, pyproject)." },
-    { slug = "github_core", min_version = "0.16.0", note = "imports github_core models/panels for the repo + compliance surfaces at import time. Floor v0.16.0: its release on TAP 0.10 (tap#1760)." },
-    { slug = "roscale", min_version = "0.4.0", note = "imports the OSCAL workbench panel types the compliance pages consume at import time. Floor v0.4.0: its release on TAP 0.10 (tap#1760)." },
-    { slug = "compliance_core", min_version = "0.10.1", note = "compliance_collector creates compliance_core__compliance_artifact nodes; needs the type registered + boot-ordered ahead. Floor v0.10.1: its release on TAP 0.10 (tap#1760)." },
-    { slug = "identity_core", min_version = "0.3.0", note = "sigstore_link imports identity_core.issuer to mint the oidc_issuer node + compute its id at import/collection time. Floor v0.3.0: its release on TAP 0.10 (tap#1760)." },
+    { slug = "fedramp_20x_ksi", min_version = "0.6.1", note = "Floor 0.6.1: the release the boot records pin, its release floored on tap 0.10.0 or later (floors equal the record pins, tap#2021). Seeded by the product record: the FedRAMP 20x KSI story the demo tells. Floor v0.6.0: its release on TAP 0.10 (tap#1760)." },
+    { slug = "aws_core", min_version = "0.12.2", note = "Floor 0.12.2: the release the boot records pin, its release floored on tap 0.10.0 or later (floors equal the record pins, tap#2021). Seeded by the product record: the AWS inventory the demo shows. Floor v0.12.1: its release on TAP 0.10 (tap#1760)." },
+    { slug = "computing_core", min_version = "0.18.1", note = "Floor 0.18.1: the release the boot records pin, its release floored on tap 0.10.0 or later (floors equal the record pins, tap#2021). Seeded by the product record: the compute vocabulary the demo's grid carries. Floor v0.18.0: its release on TAP 0.10 (tap#1760)." },
+    { slug = "administrivia", min_version = "0.5.2", note = "Floor 0.5.2: the release the boot records pin, its release floored on tap 0.10.0 or later (floors equal the record pins, tap#2021). Earlier floor 0.5.1: it drops the copy of the entity pages core owns, which core's core-names-no-plugin guard fails on (administrivia-tap#77). Seeded by the product record: the admin pages the frozen demo shows. Floor v0.5.0: its release on TAP 0.10 (tap#1760)." },
+    { slug = "sigstore_core", min_version = "0.8.1", note = "Floor 0.8.1: the release the boot records pin, its release floored on tap 0.10.0 or later (floors equal the record pins, tap#2021). compliance_collector imports sigstore verify/decompose helpers + models at import time. Floor v0.8.0: its release on TAP 0.10 (tap#1760), and the first whose verify_bundle requires run_context=ctx, keeping the TUF trust-root cache in the run's scratch (breaking; accepts 0.7.x only, pyproject)." },
+    { slug = "github_core", min_version = "0.16.1", note = "Floor 0.16.1: the release the boot records pin, its release floored on tap 0.10.0 or later (floors equal the record pins, tap#2021). imports github_core models/panels for the repo + compliance surfaces at import time. Floor v0.16.0: its release on TAP 0.10 (tap#1760)." },
+    { slug = "roscale", min_version = "0.4.1", note = "Floor 0.4.1: the release the boot records pin, its release floored on tap 0.10.0 or later (floors equal the record pins, tap#2021). imports the OSCAL workbench panel types the compliance pages consume at import time. Floor v0.4.0: its release on TAP 0.10 (tap#1760)." },
+    { slug = "compliance_core", min_version = "0.10.2", note = "Floor 0.10.2: the release the boot records pin, its release floored on tap 0.10.0 or later (floors equal the record pins, tap#2021). compliance_collector creates compliance_core__compliance_artifact nodes; needs the type registered + boot-ordered ahead. Floor v0.10.1: its release on TAP 0.10 (tap#1760)." },
+    { slug = "identity_core", min_version = "0.3.1", note = "Floor 0.3.1: the release the boot records pin, its release floored on tap 0.10.0 or later (floors equal the record pins, tap#2021). sigstore_link imports identity_core.issuer to mint the oidc_issuer node + compute its id at import/collection time. Floor v0.3.0: its release on TAP 0.10 (tap#1760)." },
 ]
 
 [grift]
@@ -60,9 +60,9 @@ aws-collector-schedule = "grift/aws-collector-schedule.grift.json"
 [[boot.records]]
 name = "samsite"
 description = "Samsite demo end-to-end: full plugin set git-pinned + population (GRIFT seeds, then boto3/github/KSI/samsite-compliance collectors); required_secrets declared for preflight provisioning."
-sha256 = "1b67ce36ed917c81ab35f12d22d77986eb23eb4d1ba049269ff3a8414ee98339"
+sha256 = "bca287dbb602991a2453fc637ba430124f95513b771eec8183ae37f2a7a64ff7"
 
 [[boot.records]]
 name = "ci"
 description = "RESERVED NAME (req-boot-bootstrap-ci-record): the stack this plugin's own tests run in — depends_on closure + self, offline, credential-free. The consumer flips self to editable."
-sha256 = "2a5eb2c59ae3844184038d9491c14bfd32340520e378f5a80aeb07399e9c1e51"
+sha256 = "3fdd4dd7733912ed1e60cb503ff17cc317457e1b3d2c301a9e30123f09e769de"

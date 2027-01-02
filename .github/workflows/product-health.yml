@@ -20,7 +20,7 @@ permissions:
   contents: read
 jobs:
   product-health:
-    # Pinned to tap v0.10.0-rc.3 (c94e0b23), with the manifest floor; move it with the floor.
-    uses: unified-systems-com/tap/.github/workflows/product-health.yml@c94e0b23f2d5d594fd775935253b5d00574cae27 # v0.10.0-rc.3
+    # Pinned to tap v0.10.1 (c71ae915), with the manifest floor; move it with the floor.
+    uses: unified-systems-com/tap/.github/workflows/product-health.yml@c71ae91588523b21bfba9a838782ae9f25169fab # v0.10.1
     with:
       product_slug: samsite

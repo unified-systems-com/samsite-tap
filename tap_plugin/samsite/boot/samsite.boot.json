@@ -82,8 +82,8 @@
         "source": {
           "type": "git",
           "url": "https://github.com/unified-systems-com/administrivia-tap",
-          "rev": "v0.5.1",
-          "commit": "70843b9dca3a6b69716d3e7fe0e1986009a95a4d"
+          "rev": "v0.5.2",
+          "commit": "13f5b3278b60649ad8fcc72a68606174a4836243"
         }
       },
       {
@@ -92,8 +92,8 @@
         "source": {
           "type": "git",
           "url": "https://github.com/unified-systems-com/computing-core-tap",
-          "rev": "v0.18.0",
-          "commit": "66f81fe532b991ac6ebaa2c79b1322156a923574"
+          "rev": "v0.18.1",
+          "commit": "f77364717abcf014d40852b27a463f58afefed4d"
         }
       },
       {
@@ -102,8 +102,8 @@
         "source": {
           "type": "git",
           "url": "https://github.com/unified-systems-com/roscale-tap",
-          "rev": "v0.4.0",
-          "commit": "d64da83ea0a38270b8fa938311bcae91bbc98358"
+          "rev": "v0.4.1",
+          "commit": "58a701895b7a90036516b8b49fe814c86dff7eff"
         }
       },
       {
@@ -112,8 +112,8 @@
         "source": {
           "type": "git",
           "url": "https://github.com/unified-systems-com/identity-core-tap",
-          "rev": "v0.3.0",
-          "commit": "8f77a10c19c89c20b67cb742fa6606713b4a4cb2"
+          "rev": "v0.3.1",
+          "commit": "662971ae545ac8ada3479fe031005b829bcd199b"
         }
       },
       {
@@ -122,8 +122,8 @@
         "source": {
           "type": "git",
           "url": "https://github.com/unified-systems-com/aws-core-tap",
-          "rev": "v0.12.1",
-          "commit": "0be6469794a1465c59404e71a2c816367b74d14d"
+          "rev": "v0.12.2",
+          "commit": "68629427c35d0e8a234bc36f0853d0915c2c0112"
         }
       },
       {
@@ -132,8 +132,8 @@
         "source": {
           "type": "git",
           "url": "https://github.com/unified-systems-com/sigstore-core-tap",
-          "rev": "v0.8.0",
-          "commit": "151781cd14a5108b630e0e69cab004558abb412d"
+          "rev": "v0.8.1",
+          "commit": "d632785458ae539573ea2ffd7cec4f1d92c4d4f0"
         }
       },
       {
@@ -142,8 +142,8 @@
         "source": {
           "type": "git",
           "url": "https://github.com/unified-systems-com/git-core-tap",
-          "rev": "v0.3.0",
-          "commit": "d84650037a68e6d547689f0b8be2d182ca70c258"
+          "rev": "v0.3.1",
+          "commit": "3e462d881912b11f25c58bd56d7e86b4e85ede8b"
         }
       },
       {
@@ -152,8 +152,8 @@
         "source": {
           "type": "git",
           "url": "https://github.com/unified-systems-com/compliance-core-tap",
-          "rev": "v0.10.1",
-          "commit": "dacddb07156083e1d987dca3d04d70eeabc5818e"
+          "rev": "v0.10.2",
+          "commit": "0a3671db47f935e93f831332b4359c9f4dd64bdc"
         }
       },
       {
@@ -162,8 +162,8 @@
         "source": {
           "type": "git",
           "url": "https://github.com/unified-systems-com/github-core-tap",
-          "rev": "v0.16.0",
-          "commit": "42bbeb02ea87b633847697635419b0fe20308f84"
+          "rev": "v0.16.1",
+          "commit": "67e954732371286748e143b58caf9e138f10c052"
         }
       },
       {
@@ -172,8 +172,8 @@
         "source": {
           "type": "git",
           "url": "https://github.com/unified-systems-com/fedramp-20x-ksi-tap",
-          "rev": "v0.6.0",
-          "commit": "de4aa90ae8f416ddd7d32d477a40f8f60d7cef76"
+          "rev": "v0.6.1",
+          "commit": "acaa958e209e8da53a5a37fe52aa8961bf3d402f"
         }
       },
       {
@@ -191,8 +191,8 @@
         "source": {
           "type": "git",
           "url": "https://github.com/unified-systems-com/grid-fixtures-tap",
-          "rev": "v0.5.0",
-          "commit": "577c8ca3520f7ed33f9f5d0a1f1a94c6bc3dd97a"
+          "rev": "v0.5.1",
+          "commit": "6903acc40e902e1de0a842679724a9d2d0344148"
         }
       }
     ]

@@ -89,7 +89,7 @@ naming `samsite:samsite-compliance` by natural key
 `OVERLAP_WITHIN_CONFIGURATION = OVERLAP_ACROSS_CONFIGURATIONS = False`: two
 overlapping runs would race the same deterministic ids.
 
-**Core floor.** The plugin's floor is tap 0.10 (`requires_tap = ">=0.10.0-rc.3"`),
+**Core floor.** The plugin's floor is tap 0.10 (`requires_tap = ">=0.10.1"`),
 a breaking release that boots fresh grids only (tap#1760). The seeded run
 configuration states `reconcile_authority` false and `reconcile_budget` 0, which
 0.10 requires on a collector configuration and never fills in; false and 0 keep

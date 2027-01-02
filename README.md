@@ -89,7 +89,7 @@ own, [the operator guide](docs/doc-samsite-operator-guide.md) covers the entire 
 
 ## Requires
 
-tap **0.10.0-rc.3** or later (`requires_tap = ">=0.10.0-rc.3"`), on a fresh grid: tap 0.10 is a
+tap **0.10.1** or later (`requires_tap = ">=0.10.1"`), on a fresh grid: tap 0.10 is a
 breaking release that boots no grid made by an earlier one. The boot records state
 `install.offline` as false (plugins install from the network, the behaviour before the key
 existed), and every collector configuration states `reconcile_authority` false and
@@ -101,8 +101,8 @@ keeps its TUF trust-root cache. The compliance collector implements
 which first ships in tap 0.6.4. tap 0.6 also runs a collector only through a run configuration.
 The collector has nothing to configure, so samsite seeds its one `not_configurable` configuration
 (`grift/run-configuration.grift.json`), and both samsite schedules target a run configuration, not
-a collector. Its dependencies are pinned at their releases on tap 0.10 (aws_core 0.12.1,
-github_core 0.16.0, sigstore_core 0.8.0, compliance_core 0.10.1, fedramp_20x_ksi 0.6.0, roscale 0.4.0
+a collector. Its dependencies are pinned at their releases on tap 0.10 (aws_core 0.12.2,
+github_core 0.16.1, sigstore_core 0.8.1, compliance_core 0.10.2, fedramp_20x_ksi 0.6.1, roscale 0.4.1
 and the rest; see `pyproject.toml` and the boot records). Since sigstore_core 0.7.0 its
 `verify_bundle` requires the calling run's context, which the collector passes (`run_context=ctx`).
 samsite 0.2.x and earlier do not load on tap 0.6.
