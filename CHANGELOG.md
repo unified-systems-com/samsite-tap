@@ -1,5 +1,13 @@
 # Changelog
 
+## [0.5.1](https://github.com/unified-systems-com/samsite-tap/compare/v0.5.0...v0.5.1) (2027-01-02)
+
+
+### Bug Fixes
+
+* require tap 0.10.1 and pin the current plugin releases ([c988379](https://github.com/unified-systems-com/samsite-tap/commit/c988379bda964f91474685930ff7fcf582938e39))
+* require tap 0.10.1 and pin the current plugin releases ([678ceae](https://github.com/unified-systems-com/samsite-tap/commit/678ceae36c436f89c024d4ae34e5377645beecfb))
+
 ## [0.5.0](https://github.com/unified-systems-com/samsite-tap/compare/v0.4.4...v0.5.0) (2027-01-01)
 
 
